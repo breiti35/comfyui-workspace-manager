@@ -35,7 +35,7 @@
  *    dem import-type-Problem nichts zu tun hat.
  *
  * Aufruf (siehe tests/README.md):
- *   node --experimental-transform-types --experimental-test-module-mocks \
+ *   node --experimental-test-module-mocks \
  *        --disable-warning=ExperimentalWarning \
  *        --import ./tests/frontend/setup.mjs \
  *        --test tests/frontend/moduleLoadability.test.ts

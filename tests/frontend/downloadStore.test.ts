@@ -15,7 +15,7 @@
  *  - "../../Api" (cancelDownload) -> zeichnet nur die Aufrufe auf.
  *
  * Aufruf (siehe tests/README.md):
- *   node --experimental-transform-types --experimental-test-module-mocks \
+ *   node --experimental-test-module-mocks \
  *        --disable-warning=ExperimentalWarning \
  *        --import ./tests/frontend/setup.mjs \
  *        --test tests/frontend/downloadStore.test.ts

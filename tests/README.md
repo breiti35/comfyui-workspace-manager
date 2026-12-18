@@ -5,8 +5,9 @@ Funktionstests für die selbst gebauten Erweiterungen dieses Forks
 API-Key-Persistenz).
 
 **Es werden keine zusätzlichen Pakete benötigt.** `pytest` kommt aus der
-ComfyUI-Python-Umgebung, der Frontend-Runner ist in Node ab Version 22
-eingebaut (`node --test` inklusive TypeScript-Type-Stripping).
+ComfyUI-Python-Umgebung, der Frontend-Runner ist in Node eingebaut
+(`node --test`, geprüft mit Node 26). TypeScript übersetzt das `esbuild` aus
+`ui/node_modules` – dort muss einmal `npm install` gelaufen sein.
 
 ## Ausführen
 
@@ -23,7 +24,7 @@ Einzeln:
 cd tests; python -m pytest -q
 
 # Frontend
-node --experimental-transform-types --experimental-test-module-mocks `
+node --experimental-test-module-mocks `
      --disable-warning=ExperimentalWarning `
      --import ./tests/frontend/setup.mjs `
      --test tests/frontend/i18n.test.ts
@@ -31,7 +32,7 @@ node --experimental-transform-types --experimental-test-module-mocks `
 
 ## Was abgedeckt ist
 
-### Backend (`pytest`, 137 Tests)
+### Backend (`pytest`, 156 Tests)
 
 | Datei | Inhalt |
 |---|---|
@@ -40,7 +41,7 @@ node --experimental-transform-types --experimental-test-module-mocks `
 | `test_download_haertung.py` | Härtung des Downloads: `install_model` nimmt nur http/https, nur bekannte Modellordner (Schlüssel oder registrierter Pfad) und Dateinamen ohne Pfadanteil; Zielordner über `WORKSPACE_MANAGER_MODEL_ROOT`; vorhandene Datei wird nicht überschrieben; Speicherplatz-Check; Retry mit Fortsetzen nach abgerissener Verbindung (parallel und Einzelstream) bzw. sauberer Fehler ohne Range-Support; Abbruch pro Download (unbekannter Pfad wird ignoriert, Abbruch nach dem letzten Chunk löscht nichts); kaputte Aufgabe beendet den Worker nicht; Token-Maskierung; `HF_TOKEN` nur an den HF-Host, nie an das CDN. |
 | `test_pfad_sicherheit.py` | Pfad-Sicherheit aller Routen mit Client-Pfaden: `safe_join()` (`..`, absolute Pfade, `C:foo`, NUL, Nachbarordner mit gleichem Präfix), Workflow-/Ordner-Routen nur innerhalb von my-workflows (legitime relative Aufrufe funktionieren weiter), Root-Routen (`delete_file`, `update_file`, `rename_file`, `delete_folder`, `get_system_dir` mit `WORKSPACE_MANAGER_BROWSE_ROOTS`), `save_db`/`get_db` (Tabellenname, atomares UTF-8-Schreiben), Bild-Upload (nur Dateiname, nur Bildendungen), `isInput=false`. |
 
-### Frontend (`node --test`, 25 Tests)
+### Frontend (`node --test`, 157 Tests)
 
 | Datei | Inhalt |
 |---|---|
