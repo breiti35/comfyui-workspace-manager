@@ -1,5 +1,5 @@
 import { indexdb } from "../../../db-tables/indexdb";
-import { getCivitBaseUrl } from "../../../utils/civitUtils";
+import { fetchApi } from "../../../Api";
 import { CACHE_EXPIRY_DAYS } from "./modelTypes";
 import { FALLBACK_BASE_MODELS } from "./baseModels";
 
@@ -7,7 +7,8 @@ const CACHE_KEY = "civitai:enums:ActiveBaseModel";
 
 /**
  * Base model names Civitai currently accepts as a filter, from its
- * /api/v1/enums endpoint. Cached like the model searches; falls back to the
+ * /api/v1/enums endpoint (fetched by our server: Civitai sends no CORS header
+ * for it, so the browser may not read it). Cached like the model searches; falls back to the
  * built-in snapshot when Civitai is unreachable or answers with garbage.
  */
 export async function fetchBaseModels(): Promise<string[]> {
@@ -25,12 +26,9 @@ export async function fetchBaseModels(): Promise<string[]> {
   }
 
   try {
-    const baseUrl = await getCivitBaseUrl();
-    const resp = await fetch(`${baseUrl}/api/v1/enums`);
-    const json = await resp.json();
-    const list = json?.ActiveBaseModel ?? json?.BaseModel;
-    if (Array.isArray(list) && list.length) {
-      const data = list.filter((x: unknown) => typeof x === "string");
+    const resp = await fetchApi("/model_manager/civitai_base_models");
+    const data = await resp.json();
+    if (Array.isArray(data) && data.length) {
       indexdb.cache?.put({
         id: CACHE_KEY,
         value: JSON.stringify({ data, timestamp: Date.now() }),

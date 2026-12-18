@@ -69,6 +69,73 @@ export async function scanMyWorkflowsDir(
   const all = result.filter((item) => item != null) as (Workflow | Folder)[];
   return sortFileItem(all, sortBy ?? ESortTypes.RECENTLY_MODIFIED);
 }
+
+/** Folder id (= relative path, "" for the root) a scanned item lives in. */
+function parentOf(relPath: string) {
+  return sanitizeRelPath(relPath.split("/").slice(0, -1).join("/"));
+}
+
+/**
+ * All workflows on disk (two way sync mode), mirrored into indexdb.
+ * workflow.get() only finds what indexdb knows: without the mirror no existing
+ * file can be opened in a browser that has not seen it yet - e.g. on every new
+ * RunPod pod, whose new URL comes with an empty indexdb.
+ */
+export async function scanAllWorkflows(): Promise<Workflow[]> {
+  const files = (await scanLocalFiles("", true)).filter(
+    (f) => f?.type === "workflow",
+  ) as ScanLocalFile[];
+  const known = await indexdb.workflows.bulkGet(files.map((f) => f.id));
+  const added: Workflow[] = [];
+  const moved: Workflow[] = [];
+  const list = files.map((file, i) => {
+    const existing = known[i];
+    const workflow: Workflow = {
+      cloudID: file.cloudID,
+      coverMediaPath: file.coverMediaPath,
+      saveLock: file.saveLock,
+      ...existing,
+      id: file.id,
+      json: file.json ?? "{}",
+      name: file.name.replace(/\.json$/, ""),
+      parentFolderID: parentOf(file.relPath),
+      createTime: file.createTime,
+      // keep the stored time, latestVersionCheck() compares against it
+      updateTime: existing?.updateTime ?? file.updateTime,
+    };
+    if (!existing) {
+      added.push(workflow);
+    } else if (
+      existing.name !== workflow.name ||
+      (existing.parentFolderID ?? "") !== workflow.parentFolderID
+    ) {
+      moved.push(workflow);
+    }
+    return workflow;
+  });
+  // add, not put: never overwrite a row another call stored in the meantime
+  await indexdb.workflows.bulkAdd(added).catch(() => {});
+  await Promise.all(
+    moved.map(({ id, name, parentFolderID }) =>
+      indexdb.workflows.update(id, { name, parentFolderID }),
+    ),
+  );
+  return list;
+}
+
+/** All folders on disk (two way sync mode); their id is the relative path. */
+export async function scanAllFolders(): Promise<Folder[]> {
+  const items = await scanLocalFiles("", true, true);
+  return items.filter(scanFileIsFolder).map((f) => ({
+    id: sanitizeRelPath(f.relPath),
+    name: f.name,
+    parentFolderID: parentOf(f.relPath),
+    type: "folder",
+    createTime: f.createTime,
+    updateTime: f.updateTime,
+  }));
+}
+
 function scanFileIsFolder(
   scanFile: ScanLocalFile | ScanLocalFolder,
 ): scanFile is ScanLocalFolder {

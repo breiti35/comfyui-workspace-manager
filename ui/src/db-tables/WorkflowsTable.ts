@@ -11,9 +11,8 @@ import { indexdb } from "./indexdb";
 import { ESortTypes } from "../RecentFilesDrawer/types";
 import type { ImportWorkflow } from "../RecentFilesDrawer/types";
 import { defaultGraph } from "../defaultGraph";
-import { scanMyWorkflowsDir } from "../utils/twowaySyncUtils";
-import { TwowaySyncAPI, scanLocalFiles } from "../apis/TwowaySyncApi";
-import type { ScanLocalFile } from "../apis/TwowaySyncApi";
+import { scanAllWorkflows, scanMyWorkflowsDir } from "../utils/twowaySyncUtils";
+import { TwowaySyncAPI } from "../apis/TwowaySyncApi";
 import { COMFYSPACE_TRACKING_FIELD_NAME } from "../const";
 
 export class WorkflowsTable extends TableBase<Workflow> {
@@ -353,17 +352,7 @@ export class WorkflowsTable extends TableBase<Workflow> {
     const twoWaySyncEnabled = await userSettingsTable?.getSetting("twoWaySync");
     let list: Workflow[];
     if (twoWaySyncEnabled) {
-      const fileList = (await scanLocalFiles("", true)).filter(
-        (f) => f?.type === "workflow",
-      ) as ScanLocalFile[];
-      const allFilesPromises = fileList.map(async (file) => {
-        const fileInfoInDB = await indexdb.workflows.get(file.id);
-        file.updateTime = fileInfoInDB?.updateTime ?? Date.now();
-        fileInfoInDB?.lastOpenedTime &&
-          (file.lastOpenedTime = fileInfoInDB?.lastOpenedTime);
-        return file;
-      });
-      list = await Promise.all(allFilesPromises);
+      list = await scanAllWorkflows();
     } else {
       list = await indexdb.workflows.toArray();
     }

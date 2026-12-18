@@ -34,6 +34,10 @@ async def scan_my_workflows_files(request):
     fileList = await asyncio.to_thread(folder_handle, path, recursive, metaInfoOnly, None, base)
     return web.Response(text=json.dumps(fileList), content_type='application/json')
 
+def _rel_path(base, item_path):
+    """Path relative to the workflows dir, always with forward slashes."""
+    return os.path.relpath(item_path, base).replace(os.sep, '/')
+
 def folder_handle(path, recursive, metaInfoOnly, fileList=None, base=None):
     if fileList is None:
         fileList = []
@@ -48,13 +52,17 @@ def folder_handle(path, recursive, metaInfoOnly, fileList=None, base=None):
             if not is_within(base, item_path):
                 continue
             if os.path.isfile(item_path) and item_path.endswith('.json'):
+                count = len(fileList)
                 file_handle(item, fileList, item_path, metaInfoOnly)
+                if len(fileList) > count:
+                    fileList[-1]['relPath'] = _rel_path(base, item_path)
 
             elif os.path.isdir(item_path):
                 createTime, updateTime = getFileCreateTime(item_path)
                 fileList.append({
                     'name': item,
                     'path': item_path,
+                    'relPath': _rel_path(base, item_path),
                     'type': 'folder',
                     'createTime': createTime,
                     'updateTime': updateTime

@@ -606,3 +606,18 @@ def test_bild_upload_ueberschreibt_gleichnamiges_bild_nicht(output_dir):
     assert (ziel / "cover.png").read_bytes() == b"erstes"
     assert (ziel / "cover-1.png").read_bytes() == b"zweites"
     assert json.loads(text)["savedNames"] == ["cover-1.png"]
+
+
+def test_scan_liefert_relative_pfade(tmp_path):
+    """Das Frontend leitet daraus Ordner-Zuordnung und Ordner-IDs ab."""
+    (tmp_path / "Krea" / "Alt").mkdir(parents=True)
+    inhalt = '{"nodes": [], "extra": {"workspace_info": {"id": "%s"}}}'
+    (tmp_path / "oben.json").write_text(inhalt % "a", encoding="utf-8")
+    (tmp_path / "Krea" / "Alt" / "tief.json").write_text(inhalt % "b", encoding="utf-8")
+    liste = scan_my_workflows_folder.folder_handle(str(tmp_path), True, True)
+    assert {(e["type"], e["relPath"]) for e in liste} == {
+        ("workflow", "oben.json"),
+        ("folder", "Krea"),
+        ("folder", "Krea/Alt"),
+        ("workflow", "Krea/Alt/tief.json"),
+    }

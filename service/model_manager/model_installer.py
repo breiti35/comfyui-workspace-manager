@@ -16,6 +16,7 @@ import time
 from .model_list import start_populate_file_hash_dict, save_file_hash
 from . import model_notes  # noqa: F401  (registers /model_manager/model_note[s])
 from . import civarchive  # noqa: F401  (registers /model_manager/civarchive_by_hash)
+from . import civitai_enums  # noqa: F401  (registers /model_manager/civitai_base_models)
 from ..path_utils import is_within
 
 comfy_path = os.path.dirname(folder_paths.__file__)

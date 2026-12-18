@@ -9,6 +9,7 @@ import {
   SHORTCUT_TRIGGER_EVENT,
 } from "../const";
 import { app } from "../utils/comfyapp";
+import { sameWorkflow } from "../utils/sameWorkflow";
 
 export default function AppIsDirtyEventListener() {
   const {
@@ -74,7 +75,7 @@ export default function AppIsDirtyEventListener() {
         if (
           !flow?.saveLock &&
           flow &&
-          flow.json !== JSON.stringify(app.graph.serialize())
+          !sameWorkflow(flow.json, app.graph.serialize())
         ) {
           setIsDirty(true);
         }
@@ -115,8 +116,7 @@ export default function AppIsDirtyEventListener() {
 
   const onIsDirty = async () => {
     if (workflowsTable?.curWorkflow?.saveLock || isDirtRef.current) return;
-    const graph = app.graph.serialize();
-    if (JSON.stringify(graph) === workflowsTable?.curWorkflow?.json) {
+    if (sameWorkflow(workflowsTable?.curWorkflow?.json, app.graph.serialize())) {
       return;
     }
     setIsDirty(true);

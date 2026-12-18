@@ -6,6 +6,7 @@ import { TableBase } from "./TableBase";
 import { indexdb } from "./indexdb";
 import { TwowayFolderSyncAPI } from "../apis/TwowaySyncFolderApi";
 import { TwowaySyncAPI, scanLocalFiles } from "../apis/TwowaySyncApi";
+import { scanAllFolders } from "../utils/twowaySyncUtils";
 
 export class FoldersTable extends TableBase<Folder> {
   static readonly TABLE_NAME = "folders";
@@ -17,6 +18,12 @@ export class FoldersTable extends TableBase<Folder> {
   static async load(): Promise<FoldersTable> {
     const instance = new FoldersTable();
     return instance;
+  }
+
+  public async listAll(): Promise<Folder[]> {
+    const twoWaySyncEnabled = await userSettingsTable?.getSetting("twoWaySync");
+    // two way sync mode: folders live on disk only, never in indexdb
+    return twoWaySyncEnabled ? scanAllFolders() : super.listAll();
   }
 
   public async create(input: {

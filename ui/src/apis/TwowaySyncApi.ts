@@ -242,6 +242,8 @@ export type ScanLocalFile = {
   name: string;
   id: string;
   path: string;
+  /** Relative to the workflows dir, forward slashes. */
+  relPath: string;
   json: string;
   saveLock: boolean;
   cloudID: string | null;
@@ -255,7 +257,11 @@ export type ScanLocalFolder = {
   type: "folder";
   name: string;
   path: string;
+  /** Relative to the workflows dir, forward slashes. */
+  relPath: string;
   parentFolderID: string;
+  createTime: number;
+  updateTime: number;
 };
 export async function scanLocalFiles(
   path: string,
