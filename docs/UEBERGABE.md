@@ -1,14 +1,25 @@
 # Übergabe – Workspace-Manager
 
-## Hier weitermachen (Stand 2026-10-24 spät)
+## Hier weitermachen (Stand 2026-12-18)
 
-**Release `v2.2.0` gepusht** (`073fd81` + Doku). Enthält v2.1.3 (SSRF-Schutz, Umbenennen ohne Überschreiben, atomarer
-Scan, eindeutige Cover-Namen, civarchive-Prüfung, UI-Restpunkte) und neu: Modell-Notizen (Fahrplan 6, serverseitig
-`model_notes.json` neben dem Hash-Cache), Galerie-Suche über Prompt/Modell/LoRA + Favoriten (4), Mehrfachauswahl mit
-Entfernen/Herunterladen/Favorit (7). Bilder speichern jetzt den Prompt-Graph (`Media.workflowJSON`, aus `/queue`);
-ältere Bilder nur per Dateiname suchbar.
-Rauchtest Routen ok; NICHT im Browser durchgeklickt: Modell löschen, Notiz-Feld, Galerie-Suche/Favoriten/Auswahl.
-Runpod: Auftrag für `WORKSPACE_MANAGER_REF=v2.2.0` an den User übergeben.
+**`v2.2.1` lokal committet, NICHT gepusht/getaggt** (wartet auf OK des Users). Anlass: auf Runpod (ComfyUI v0.45.6,
+Frontend 1.58.5) „funktioniert der Manager nicht mehr“; genaues Fehlerbild ist noch nicht bekannt.
+
+| Behoben | Ursache |
+|---|---|
+| Vorhandene Workflows ließen sich in einem neuen Browser/Pod nicht öffnen („Workflow not found!“) | seit dem Redesign (v2.1.0) liest die Liste nur die Platte, `get()` aber nur die indexdb; neue Pod-URL = leere indexdb → `scanAllWorkflows()` spiegelt jetzt |
+| Ordner fehlten, Namen mit „.json“ | `FoldersTable.listAll()` las nur die indexdb; Scan liefert jetzt `relPath` |
+| Nach F5 immer „ungespeichert“ | eigene Felder in `workspace_info` → `utils/sameWorkflow.ts` |
+| Discover-Filter veraltet (z. B. „Krea 2 Turbo“ fehlte) | Civitai `/enums` ohne CORS → Route `/model_manager/civitai_base_models` |
+| Log meldete V2.1.0 | `version` in `__init__.py` (bei jedem Release mitziehen!) |
+| Frontend-Tests liefen unter Node 26 nicht | Schalter entfernt → esbuild im Load-Hook (`ts-resolver.mjs`) |
+
+**Im Browser geprüft (Testinstanz ComfyUI 0.27.0 + Frontend 1.58.5):** Leiste, alle Bereiche, Workflow neu/öffnen/
+ändern/speichern/F5, Unterordner, Galerie-Suche/Favorit/Auswahl, Modell-Notiz, Modell löschen, Discover, Dock.
+Frontend 1.62.3 (neuestes): nur Leiste + Bereiche, mit v2.2.0. **Nicht geprüft:** Backend 0.45.6, Runpod-Proxy, andere Nodes.
+
+**Nächste Schritte:** Push + Tag `v2.2.1` nach OK; danach im Runpod-Image `WORKSPACE_MANAGER_REF=v2.2.1`
+(macht nur die Runpod-Instanz; v2.2.0 enthält den Öffnen-Fehler noch).
 
 **Offen (mit User klären):** Hash-Cache ohne mtime/Größe (Umstellung hasht auf Runpod alles neu); Client-Hash beim
 Install ungeprüft; `/workspace/get_settings` liefert den Civitai-Key; `.zip`-Downloads; Notiz-Symbol auf Modellkarte.
@@ -34,9 +45,7 @@ einzeilig abgeschnitten, Workflows-Screenshot fehlt in der README.
 Erweiterung war zuletzt nicht verbunden → puppeteer-core im Scratchpad. Keine Frontend-Tests per `npm test`;
 `pwsh scripts/run_tests.ps1` für alles.
 
-**Produktiv-Installation des Users:** `G:\ComfyUI\custom_nodes\comfyui-workspace-manager` (Git-Klon des Forks, Frontend 1.55).
-Update dort: `git pull origin main`, ComfyUI neu starten, Strg+F5. Dort liegt ein Stash „vor Redesign-Update 2026-10-21“
-(alte untracked Dateien) und ein Altordner `comfyui-workspace-manager-main` (vermutlich ZIP-Rest, nicht angefasst).
+**Produktiv-Installation:** `G:\ComfyUI` existiert nicht mehr (Stand 2026-12-18); Test nur in `G:\Weiterentwicklung\ComfyUI`.
 
 ## Release-Stand
 
