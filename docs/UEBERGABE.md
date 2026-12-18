@@ -2,7 +2,7 @@
 
 ## Hier weitermachen (Stand 2026-12-18)
 
-**`v2.2.1` lokal committet, NICHT gepusht/getaggt** (wartet auf OK des Users). Anlass: auf Runpod (ComfyUI v0.45.6,
+**Release `v2.2.1` auf GitHub (`origin`, breiti35).** Anlass: auf Runpod (ComfyUI v0.45.6,
 Frontend 1.58.5) „funktioniert der Manager nicht mehr“; genaues Fehlerbild ist noch nicht bekannt.
 
 | Behoben | Ursache |
@@ -18,7 +18,7 @@ Frontend 1.58.5) „funktioniert der Manager nicht mehr“; genaues Fehlerbild i
 ändern/speichern/F5, Unterordner, Galerie-Suche/Favorit/Auswahl, Modell-Notiz, Modell löschen, Discover, Dock.
 Frontend 1.62.3 (neuestes): nur Leiste + Bereiche, mit v2.2.0. **Nicht geprüft:** Backend 0.45.6, Runpod-Proxy, andere Nodes.
 
-**Nächste Schritte:** Push + Tag `v2.2.1` nach OK; danach im Runpod-Image `WORKSPACE_MANAGER_REF=v2.2.1`
+**Nächste Schritte:** im Runpod-Image `WORKSPACE_MANAGER_REF=v2.2.1`
 (macht nur die Runpod-Instanz; v2.2.0 enthält den Öffnen-Fehler noch).
 
 **Offen (mit User klären):** Hash-Cache ohne mtime/Größe (Umstellung hasht auf Runpod alles neu); Client-Hash beim
