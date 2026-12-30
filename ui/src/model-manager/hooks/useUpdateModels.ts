@@ -128,7 +128,14 @@ export const useUpdateModels = () => {
     await initData(true);
   };
 
+  // Re-read without spinner, e.g. after a delete (the backend has already
+  // rescanned by then).
+  const reload = useCallback(() => {
+    void initData(false, true);
+  }, [initData]);
+
   return {
+    reload,
     modelTypeList,
     modelsList,
     loading,

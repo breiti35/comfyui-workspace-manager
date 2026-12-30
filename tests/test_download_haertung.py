@@ -451,3 +451,19 @@ def test_unlesbarer_kopf_bleibt_in_checkpoints(installer, http_server, checkpoin
     srv = http_server(b"kein safetensors" * 4)
     assert installer.download_url_with_agent(srv.url(route), "checkpoints", "m.safetensors", None)
     assert (checkpoint_ordner["checkpoints"] / "m.safetensors").exists()
+
+
+def test_download_status_zeigt_laufenden_und_wartende(installer, monkeypatch):
+    monkeypatch.setattr(installer, "download_tasks", [])
+    assert installer.current_downloads() == []
+    aktiv = installer._ActiveDownload("a.safetensors")
+    monkeypatch.setattr(installer, "_active_download", aktiv)
+    monkeypatch.setattr(installer, "_last_status", {"save_path": "/alt/x.safetensors", "progress": 99})
+    monkeypatch.setattr(installer, "download_tasks", [{"filename": "b.safetensors"}])
+    assert installer.current_downloads() == [
+        {"save_path": "a.safetensors", "progress": 0},
+        {"save_path": "b.safetensors", "progress": 0},
+    ]
+    aktiv.file_path = "/m/a.safetensors"
+    monkeypatch.setattr(installer, "_last_status", {"save_path": "/m/a.safetensors", "progress": 40})
+    assert installer.current_downloads()[0]["progress"] == 40

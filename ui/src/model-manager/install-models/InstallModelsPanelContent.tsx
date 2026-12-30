@@ -20,8 +20,8 @@ import InstallToolbar, { SORT_OPTIONS } from "./InstallToolbar";
 import InstallDetailView from "./InstallDetailView";
 import ChooseFolder from "./ChooseFolder";
 import {
-  getCivitApiKey,
   getCivitModelDownloadUrl,
+  withCivitToken,
 } from "../../utils/civitUtils";
 import { useStateRef } from "../../customHooks/useStateRef";
 import {
@@ -309,18 +309,7 @@ const InstallModelsPanelContent = forwardRef<
     let version = fileEssential.name ?? url.split("/").pop();
     if (!version) return;
     markDownloadStarted(version as string);
-    const apiKey = getCivitApiKey();
-    if (apiKey) {
-      try {
-        const u = new URL(url);
-        if (!u.searchParams.has("token")) u.searchParams.set("token", apiKey);
-        url = u.toString();
-      } catch {
-        if (!/[?&]token=/.test(url)) {
-          url += `${url.includes("?") ? "&" : "?"}token=${apiKey}`;
-        }
-      }
-    }
+    url = withCivitToken(url);
     requestInstall({
       file_hash: fileEssential.SHA256,
       filename: version,
@@ -525,12 +514,11 @@ const InstallModelsPanelContent = forwardRef<
             // Custom URL Install: direkt über die bestehende API laden.
             const version = customUrl.split("/").pop() ?? "download";
             markDownloadStarted(version);
-            const apiKey = getCivitApiKey();
-            let url = customUrl;
-            if (apiKey && !/[?&]token=/.test(url)) {
-              url += `${url.includes("?") ? "&" : "?"}token=${apiKey}`;
-            }
-            requestInstall({ filename: version, save_path: folderPath, url });
+            requestInstall({
+              filename: version,
+              save_path: folderPath,
+              url: withCivitToken(customUrl),
+            });
           }
           setFile(undefined);
           onCloseChooseFolderModal();

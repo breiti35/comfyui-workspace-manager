@@ -146,3 +146,17 @@ test("der Key ist sofort nach dem Setzen lesbar, ohne erneutes Laden", () => {
   civitUtils.setCivitApiKey(KEY);
   assert.equal(civitUtils.getCivitApiKey(), KEY);
 });
+
+test("withCivitToken haengt den Key nur an Civitai-Adressen", () => {
+  civitUtils.setCivitApiKey("geheim");
+  assert.match(civitUtils.withCivitToken("https://civitai.com/api/download/models/1"), /token=geheim/);
+  assert.match(civitUtils.withCivitToken("https://civitai.red/api/download/models/1"), /token=geheim/);
+  for (const url of [
+    "https://bucket.s3.amazonaws.com/x.safetensors?X-Amz-Signature=abc",
+    "https://huggingface.co/a/b/resolve/main/x.safetensors",
+    "https://notcivitai.com/x.safetensors",
+    "kein url",
+  ]) {
+    assert.equal(civitUtils.withCivitToken(url), url);
+  }
+});

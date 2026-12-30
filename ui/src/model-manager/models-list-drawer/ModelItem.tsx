@@ -187,6 +187,16 @@ export function ModelItem({ data, onOpenDetail }: Props) {
       data.model_name + data.model_extension,
     );
     e.dataTransfer.setData("nodeType", nodeType);
+    // The library window and its shade cover the canvas, so no drop ever
+    // reached it. Let the drag through them (deferred: Chrome cancels a drag
+    // whose source changes during dragstart).
+    const root = e.currentTarget.closest(".lib-root");
+    setTimeout(() => root?.classList.add("lib-dragging"), 0);
+  };
+
+  const handleDragEnd = (e: DragEvent<HTMLDivElement>) => {
+    const root = e.currentTarget.closest(".lib-root");
+    setTimeout(() => root?.classList.remove("lib-dragging"), 0);
   };
 
   const openCivit = async (e: ReactMouseEvent) => {
@@ -238,6 +248,7 @@ export function ModelItem({ data, onOpenDetail }: Props) {
       }}
       draggable
       onDragStart={handleDragStart}
+      onDragEnd={handleDragEnd}
       onClick={() => onOpenDetail(data)}
       style={{ cursor: "pointer" }}
     >

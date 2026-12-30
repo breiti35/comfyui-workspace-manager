@@ -35,6 +35,10 @@
   border: 1px solid var(--lib-line); border-radius: var(--lib-radius);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); overflow: hidden;
 }
+/* A model card is being dragged onto the canvas behind the window. */
+.lib-root.lib-dragging .lib-shade { visibility: hidden; }
+.lib-root.lib-dragging .lib-window { opacity: .15; }
+.lib-root.lib-dragging .lib-window, .lib-root.lib-dragging .lib-window * { pointer-events: none !important; }
 .lib-root .lib-docked {
   position: fixed; right: 0; top: 52px; bottom: 0; display: flex;
   background: var(--lib-ground); border-left: 1px solid var(--lib-line);

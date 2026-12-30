@@ -13,7 +13,12 @@ export default function ModelDropEventListener() {
     const nodeType = e.dataTransfer.getData("nodeType");
     // @ts-ignore
     const node = LiteGraph.createNode(nodeType);
+    e.preventDefault();
+    e.stopPropagation();
     if (!node) return; // loader comes from a custom node that isn't installed
+    // Sets canvasX/canvasY - ComfyUI itself only does that in its later
+    // document-level drop handler.
+    app.canvas?.adjustMouseEvent?.(e);
     node.pos = [e.canvasX, e.canvasY];
     // Only the file name (first widget) - configure() with a one-element
     // widgets_values wiped the defaults of the others (LoRA strength,

@@ -294,3 +294,26 @@ test("derselbe Download taucht nur einmal in der Liste auf", () => {
   const pfade = store.getDownloadSnapshot().active.map((a) => a.savePath);
   assert.deepEqual(pfade, ["C:\models\a.safetensors", "C:\models\b.safetensors"]);
 });
+
+test("syncDownloads raeumt einen Eintrag auf, dessen Ende-Ereignis verloren ging", async () => {
+  // RunPod-Proxy: Websocket reisst ab, das abschliessende leere
+  // download_progress kommt nie an - der Eintrag stand fuer immer bei 87 %.
+  store.startDownloadTracking();
+  fire("download_progress", [{ save_path: "/m/a.safetensors", progress: 87 }]);
+  let antwort: unknown = [{ save_path: "/m/a.safetensors", progress: 95 }];
+  (fakeApi as any).fetchApi = async () => ({ ok: true, json: async () => antwort });
+  try {
+    await store.syncDownloads();
+    assert.equal(store.getDownloadSnapshot().active[0].progress, 95);
+    antwort = [];
+    await store.syncDownloads();
+    assert.equal(store.hasActivity(), false);
+
+    // Gerade erst angefordert: die leere Antwort ist nur zu frueh dran.
+    store.markDownloadStarted("b.safetensors");
+    await store.syncDownloads();
+    assert.deepEqual(store.getDownloadSnapshot().pending, ["b.safetensors"]);
+  } finally {
+    delete (fakeApi as any).fetchApi;
+  }
+});

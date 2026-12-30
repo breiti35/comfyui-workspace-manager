@@ -278,6 +278,27 @@ async def cancel_installation(request):
     return web.Response(text=f"Canceled download to {save_path} ...")
 
 
+def current_downloads():
+    """Same shape as the download_progress event: running download first, then
+    the queue. Empty once everything is done."""
+    with download_tasks_lock:
+        result = []
+        active, status = _active_download, _last_status
+        if active is not None:
+            if status and status["save_path"] == active.file_path:
+                result.append(status)
+            else:
+                result.append({"save_path": active.file_path or active.filename or "", "progress": 0})
+        result += [{"save_path": t.get("filename") or "", "progress": 0} for t in download_tasks]
+        return result
+
+
+@server.PromptServer.instance.routes.get("/model_manager/download_status")
+async def download_status(request):
+    # For browsers that missed websocket events (reload, dropped connection).
+    return web.json_response(current_downloads())
+
+
 @server.PromptServer.instance.routes.get("/model_manager/resolve_folder")
 async def resolve_folder(request):
     """Where would a download into this folder key actually land?
@@ -962,8 +983,10 @@ def _remove_quietly(path):
 
 
 last_call_time = 0
+_last_status = None  # latest progress of the running download
 def send_download_status(data):
-    global last_call_time
+    global last_call_time, _last_status
+    _last_status = data
     current_time = time.time()
     if current_time - last_call_time < 0.1:
         return

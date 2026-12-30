@@ -65,7 +65,7 @@ const ModelsListPanelContent = forwardRef<ModelsListPanelHandle, Props>(
     const [sortBy, setSortBy] = useState("az");
     const [favoritesOnly, setFavoritesOnly] = useState(false);
     const { t } = useT();
-    const { loading, error, modelTypeList, modelsList, refresh } =
+    const { loading, error, modelTypeList, modelsList, refresh, reload } =
       useUpdateModels();
     // indexdb.models by id - Civitai names for the search. Re-read whenever
     // a sync run finished, so names that arrive after the list (hash lookups
@@ -208,7 +208,11 @@ const ModelsListPanelContent = forwardRef<ModelsListPanelHandle, Props>(
               }
             />
             <div style={{ flex: 1, minHeight: 0 }}>
-              <ModelDetailView data={detailItem} onBack={closeDetail} />
+              <ModelDetailView
+                data={detailItem}
+                onBack={closeDetail}
+                onDeleted={reload}
+              />
             </div>
           </>
         ) : (

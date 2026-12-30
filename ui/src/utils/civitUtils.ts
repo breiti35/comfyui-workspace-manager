@@ -42,6 +42,24 @@ export function getCivitApiKey(): string | null {
   return apiKeyCache ?? localStorage.getItem(CIVIT_API_KEY_STORAGE_KEY);
 }
 
+/**
+ * Adds the stored Civitai key as ?token= - but only to Civitai URLs. Any
+ * other host must not see the key, and an extra query parameter breaks signed
+ * download links (S3/R2).
+ */
+export function withCivitToken(url: string): string {
+  const apiKey = getCivitApiKey();
+  if (!apiKey) return url;
+  try {
+    const u = new URL(url);
+    if (!/(^|\.)civitai\.(com|red)$/i.test(u.hostname)) return url;
+    if (!u.searchParams.has("token")) u.searchParams.set("token", apiKey);
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
 export function setCivitApiKey(apiKey: string) {
   apiKeyCache = apiKey || null;
   // Persist server-side (the durable store) and mirror to localStorage.

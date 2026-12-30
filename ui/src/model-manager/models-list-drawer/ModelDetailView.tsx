@@ -55,9 +55,11 @@ import {
 interface Props {
   data: ModelsListRespItem;
   onBack: () => void;
+  /** The file is gone - reload the list (the websocket push may get lost). */
+  onDeleted?: () => void;
 }
 
-export default function ModelDetailView({ data, onBack }: Props) {
+export default function ModelDetailView({ data, onBack, onDeleted }: Props) {
   const { t } = useT();
   const [loading, setLoading] = useState(true);
   const [dbModel, setDbModel] = useState<Model>();
@@ -181,6 +183,7 @@ export default function ModelDetailView({ data, onBack }: Props) {
     try {
       await deleteModel(data);
       toast({ title: t("models.deleted"), status: "success", duration: 3000 });
+      onDeleted?.();
       onBack();
     } catch (e) {
       toast({
@@ -565,6 +568,14 @@ function ModelNote({ data }: { data: ModelsListRespItem }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={save}
+        onKeyDown={(e) => {
+          // Esc closes the detail view, which unmounts this field without a
+          // blur event - the typed text was lost. First Esc saves instead.
+          if (e.key === "Escape") {
+            e.preventDefault();
+            e.currentTarget.blur();
+          }
+        }}
         maxLength={10000}
         rows={4}
         size={"sm"}
