@@ -1,3 +1,4 @@
+import { CHECKPOINT_FOLDERS } from "../../model-manager/modelFolders";
 import { getCivitModelDetail } from "../../model-manager/api/civitDetailApi";
 
 // Trigger words come from the Civitai model detail (cached 2 days in
@@ -9,7 +10,7 @@ export const TRIGGER_TYPES = new Set([
   "loras",
   "lycoris",
   "embeddings",
-  "checkpoints",
+  ...CHECKPOINT_FOLDERS,
   "hypernetworks",
 ]);
 

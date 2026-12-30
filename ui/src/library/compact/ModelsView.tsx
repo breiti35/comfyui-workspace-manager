@@ -2,6 +2,7 @@ import { memo, useContext, useEffect, useMemo, useState } from "react";
 import { Spinner } from "@chakra-ui/react";
 import { IconCube } from "@tabler/icons-react";
 import { useT } from "../../i18n/LanguageContext";
+import { CHECKPOINT_FOLDERS } from "../../model-manager/modelFolders";
 import { useUpdateModels } from "../../model-manager/hooks/useUpdateModels";
 import type { ModelsListRespItem } from "../../model-manager/types";
 import { indexdb } from "../../db-tables/indexdb";
@@ -28,7 +29,8 @@ const TYPE_ORDER: Record<string, number> = {
   embeddings: 1,
   checkpoints: 2,
 };
-const typeRank = (type: string) => TYPE_ORDER[type] ?? 3;
+const typeRank = (type: string) =>
+  TYPE_ORDER[CHECKPOINT_FOLDERS.has(type) ? "checkpoints" : type] ?? 3;
 
 const TYPE_ABBR: Record<string, string> = {
   checkpoints: "CKPT",
@@ -43,6 +45,7 @@ const TYPE_ABBR: Record<string, string> = {
   clip_vision: "CLIPV",
   unet: "UNET",
   diffusion_models: "DIFF",
+  unet_gguf: "GGUF",
 };
 
 const keyOf = (m: ModelsListRespItem) => m.model_name + "@" + m.model_type;

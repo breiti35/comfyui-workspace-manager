@@ -13,8 +13,12 @@ export default function ModelDropEventListener() {
     const nodeType = e.dataTransfer.getData("nodeType");
     // @ts-ignore
     const node = LiteGraph.createNode(nodeType);
+    if (!node) return; // loader comes from a custom node that isn't installed
     node.pos = [e.canvasX, e.canvasY];
-    node.configure({ widgets_values: [modelRelativePath] });
+    // Only the file name (first widget) - configure() with a one-element
+    // widgets_values wiped the defaults of the others (LoRA strength,
+    // weight_dtype) on some frontend versions.
+    if (node.widgets?.[0]) node.widgets[0].value = modelRelativePath;
     app.graph.add(node);
   };
 

@@ -1,6 +1,7 @@
 import { userSettingsTable } from "../db-tables/WorkspaceDB";
 import { indexdb } from "../db-tables/indexdb";
 import { fetchApi } from "../Api";
+import { CHECKPOINT_FOLDERS } from "../model-manager/modelFolders";
 
 // The Civitai API key is persisted server-side in db/settings.json (via
 // userSettings), like every other setting - so it survives ComfyUI restarts
@@ -115,7 +116,10 @@ interface ResponsePartial {
 // ultralytics, sams, kjnodes_fonts, seedvr2, controlnet, etc.) is never
 // blurred, no matter what a hash lookup returns - blurring a VAE or a face
 // detector thumbnail makes no sense and just made the feature unusable.
-const NSFW_BLUR_ELIGIBLE_CATEGORIES = new Set(["checkpoints", "loras"]);
+const NSFW_BLUR_ELIGIBLE_CATEGORIES = new Set([
+  ...CHECKPOINT_FOLDERS,
+  "loras",
+]);
 
 export function isNsfwBlurEligibleCategory(modelType: string): boolean {
   return NSFW_BLUR_ELIGIBLE_CATEGORIES.has(modelType);
@@ -149,7 +153,7 @@ const HASH_LOOKUP_CACHE_PREFIX = "civit-hash-lookup:";
 // results computed by earlier (buggy) versions are never reused. The key
 // carries the version, and runCivitCacheMigrationOnce() also proactively
 // deletes entries from earlier versions on startup.
-export const CIVIT_HASH_CACHE_VERSION = 6;
+export const CIVIT_HASH_CACHE_VERSION = 7;
 const HASH_LOOKUP_VERSIONED_PREFIX = `${HASH_LOOKUP_CACHE_PREFIX}v${CIVIT_HASH_CACHE_VERSION}:`;
 const CIVIT_CACHE_MIGRATION_LS_KEY = "WORKSPACE_CIVIT_CACHE_MIGRATION_VERSION";
 const HASH_LOOKUP_SUCCESS_TTL_MS = 2 * 24 * 60 * 60 * 1000; // 2 days

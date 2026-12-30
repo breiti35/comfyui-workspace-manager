@@ -66,6 +66,9 @@ def ml(tmp_path, monkeypatch):
     monkeypatch.setattr(ml, "_rescan_requested", False)
     monkeypatch.setattr(ml, "_hash_running", False)
     monkeypatch.setattr(ml, "HASH_PUSH_INTERVAL_S", 0.0)
+    # Frisch angelegte Testdateien sollen sofort gehasht werden.
+    monkeypatch.setattr(ml, "HASH_SETTLE_S", 0.0)
+    monkeypatch.setattr(ml, "HASH_SETTLE_POLL_S", 0.02)
     ml._test_sent = sent
     ml._test_models = models
     return ml
@@ -167,6 +170,83 @@ def test_delete_model_lehnt_fremde_pfade_ab(ml, monkeypatch, tmp_path):
     with pytest.raises(ValueError):
         ml.delete_model_files("loras", "../geheim", ".txt")
     assert outside.exists()
+
+
+# ---- Hash-Cache: geaenderte und halbfertige Dateien -------------------------
+
+
+def _fertig(ml):
+    return _wait(lambda: not ml._hash_running and all(f["file_hash"] for f in ml.file_list))
+
+
+def test_geaenderte_datei_wird_neu_gehasht(ml):
+    """Vorher blieb der Hash einer halb geladenen Datei fuer immer im Cache -
+    das Modell wurde auf Civitai nie gefunden, die Karte blieb leer."""
+    _call(ml)
+    assert _fertig(ml)
+    (ml._test_models["diffusion_models"] / "minimax_h3.safetensors").write_bytes(b"big-komplett")
+    _call(ml, {"fresh": "1"})
+    assert _fertig(ml)
+    by_name = {f["model_name"]: f["file_hash"] for f in ml.file_list}
+    assert by_name["minimax_h3"] == hashlib.sha256(b"big-komplett").hexdigest()
+
+
+def test_datei_im_download_wird_erst_danach_gehasht(ml):
+    ordner = ml._test_models["diffusion_models"]
+    (ordner / "minimax_h3.safetensors.aria2").write_bytes(b"")
+    gehasht = []
+    real = ml.compute_hash
+    ml.compute_hash = lambda p: gehasht.append(p) or real(p)
+    try:
+        _call(ml)
+        assert _wait(lambda: any(f["file_hash"] for f in ml.file_list if f["model_name"] == "a"))
+        time.sleep(0.1)
+        assert not any("minimax_h3.safetensors" in p and not p.endswith("aria2") for p in gehasht)
+        (ordner / "minimax_h3.safetensors.aria2").unlink()
+        _call(ml, {"fresh": "1"})
+        assert _fertig(ml)
+    finally:
+        ml.compute_hash = real
+
+
+def test_waehrend_des_hashens_geaenderte_datei_landet_nicht_im_cache(ml):
+    pfad = ml._test_models["loras"] / "a.safetensors"
+    real = ml.compute_hash
+
+    def waechst(p):
+        h = real(p)
+        pfad.write_bytes(b"lora-a und mehr")
+        return h
+
+    ml.compute_hash = waechst
+    try:
+        assert ml._hash_file(str(pfad)) is None
+    finally:
+        ml.compute_hash = real
+    assert str(pfad) not in ml._load_cached_hashes()
+
+
+def test_alter_cache_eintrag_ohne_signatur_gilt_weiter(ml, monkeypatch):
+    import shelve
+
+    pfad = ml._test_models["loras"] / "a.safetensors"
+    with shelve.open(ml.FILE_HASH_DICT_PATH) as d:
+        d[str(pfad)] = "alt"
+    data = _call(ml)
+    assert {d["model_name"]: d["file_hash"] for d in data}["a"] == "alt"
+    # ... und ist ab jetzt an Groesse/Zeit gebunden.
+    pfad.write_bytes(b"ganz anderer inhalt")
+    data = _call(ml, {"fresh": "1"})
+    assert {d["model_name"]: d["file_hash"] for d in data}["a"] != "alt"
+
+
+def test_civitai_ordner_werden_zuerst_gehasht(ml, monkeypatch):
+    items = [
+        {"model_type": t, "model_name": t, "model_extension": ".x", "file_hash": None}
+        for t in ("text_encoders", "diffusion_models")
+    ]
+    monkeypatch.setattr(ml, "_item_path", lambda item: None)
+    assert ml._next_unhashed(items, set())[0]["model_type"] == "diffusion_models"
 
 
 # ---- model notes -----------------------------------------------------------

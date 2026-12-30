@@ -265,11 +265,11 @@ def http_server(monkeypatch):
     monkeypatch.setenv("WORKSPACE_MANAGER_ALLOW_PRIVATE_DOWNLOADS", "1")
     handles = []
 
-    def _start(size_bytes: int = 1024 * 64) -> ServerHandle:
+    def _start(size_bytes: "int | bytes" = 1024 * 64) -> ServerHandle:
         # Deterministischer, gut komprimierbarer-unabhaengiger Zufallsinhalt:
         # os.urandom, damit ein falsch zusammengesetzter Parallel-Download
         # garantiert auffaellt (keine wiederholten Muster).
-        payload = os.urandom(size_bytes)
+        payload = size_bytes if isinstance(size_bytes, bytes) else os.urandom(size_bytes)
         port = _free_port()
         httpd = _TestServer(("127.0.0.1", port), _Handler)
         httpd.payload = payload

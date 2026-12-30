@@ -36,6 +36,9 @@ const MODEL_TYPE_TO_NODE_MAPPING: Record<string, string> = {
   loras: "LoraLoader",
   controlnet: "ControlNetLoader",
   upscale_models: "UpscaleModelLoader",
+  diffusion_models: "UNETLoader",
+  unet: "UNETLoader",
+  unet_gguf: "UnetLoaderGGUF",
 };
 
 // Short type badge (like the reference's "CKPT").
@@ -51,6 +54,7 @@ const TYPE_ABBR: Record<string, string> = {
   clip_vision: "CLIPV",
   unet: "UNET",
   diffusion_models: "DIFF",
+  unet_gguf: "GGUF",
 };
 
 export function ModelItem({ data, onOpenDetail }: Props) {

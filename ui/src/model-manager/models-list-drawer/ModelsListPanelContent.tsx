@@ -26,6 +26,7 @@ import { indexdb } from "../../db-tables/indexdb";
 import { type Model } from "../../types/dbTypes";
 import ModelDropEventListener from "../topbar/ModelDropEventListener";
 import { MODELS_DB_SYNCED_EVENT, modelDbId } from "../syncModelsToDb";
+import { countByCategory, folderInCategory } from "../modelFolders";
 import { useT } from "../../i18n/LanguageContext";
 import { useLibraryIntent } from "../../library/compact/libraryIntent";
 
@@ -133,9 +134,7 @@ const ModelsListPanelContent = forwardRef<ModelsListPanelHandle, Props>(
       let res: ModelsListRespItem[] = [];
       if (!searchQuery.length) {
         res = modelsList
-          .filter(
-            (item) => selectedModel === "" || item.model_type === selectedModel,
-          )
+          .filter((item) => folderInCategory(item.model_type, selectedModel))
           .slice()
           .sort(SORT_CMP[sortBy] ?? SORT_CMP.az);
       } else {
@@ -166,13 +165,10 @@ const ModelsListPanelContent = forwardRef<ModelsListPanelHandle, Props>(
       modelsListWithDBData,
     ]);
 
-    const counts = useMemo(() => {
-      const c: Record<string, number> = {};
-      modelsList.forEach((m) => {
-        c[m.model_type] = (c[m.model_type] ?? 0) + 1;
-      });
-      return c;
-    }, [modelsList]);
+    const counts = useMemo(
+      () => countByCategory(modelsList.map((m) => m.model_type)),
+      [modelsList],
+    );
 
     const baseModels = useMemo(() => {
       const s = new Set<string>();
@@ -267,6 +263,9 @@ const ModelsListPanelContent = forwardRef<ModelsListPanelHandle, Props>(
                     {t("models.list.retry")}
                   </button>
                 </div>
+              )}
+              {!loading && !error && curModelList.length === 0 && (
+                <div className="lib-state">{t("compact.empty.models")}</div>
               )}
               <ModelsList
                 list={curModelList}

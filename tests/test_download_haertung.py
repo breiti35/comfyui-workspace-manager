@@ -382,3 +382,72 @@ def test_ssrf_interne_adressen_gesperrt(installer, monkeypatch):
 def test_ssrf_abschaltbar(installer, monkeypatch):
     monkeypatch.setenv("WORKSPACE_MANAGER_ALLOW_PRIVATE_DOWNLOADS", "1")
     installer.check_public_url("http://127.0.0.1/x")
+
+
+# ---------------------------------------------------------------------------
+# Checkpoints ohne Text-Encoder/VAE gehoeren nach diffusion_models
+# ---------------------------------------------------------------------------
+
+
+def _safetensors(*namen):
+    import json
+
+    kopf = json.dumps(
+        {"__metadata__": {"format": "pt"},
+         **{n: {"dtype": "U8", "shape": [1], "data_offsets": [i, i + 1]} for i, n in enumerate(namen)}}
+    ).encode()
+    return len(kopf).to_bytes(8, "little") + kopf + b"x" * len(namen)
+
+
+@pytest.fixture
+def checkpoint_ordner(installer, tmp_path, monkeypatch):
+    ordner = {k: tmp_path / "models" / k for k in ("checkpoints", "unet", "diffusion_models")}
+    for d in ordner.values():
+        d.mkdir(parents=True)
+    monkeypatch.setattr(
+        installer.folder_paths,
+        "folder_names_and_paths",
+        {
+            "checkpoints": ([str(ordner["checkpoints"])], {".safetensors"}),
+            # Reihenfolge wie in ComfyUI: der alte Name zuerst.
+            "diffusion_models": ([str(ordner["unet"]), str(ordner["diffusion_models"])], {".safetensors"}),
+        },
+    )
+    monkeypatch.delenv("WORKSPACE_MANAGER_MODEL_ROOT", raising=False)
+    return ordner
+
+
+@pytest.mark.parametrize(
+    "tensoren, ziel",
+    [
+        (("blocks.0.attn.weight", "txt_in.weight"), "diffusion_models"),
+        (("model.diffusion_model.blocks.0.weight",), "diffusion_models"),
+        (("model.diffusion_model.x", "first_stage_model.y", "cond_stage_model.z"), "checkpoints"),
+        (("model.diffusion_model.x", "text_encoders.t5xxl.y", "vae.z"), "checkpoints"),
+    ],
+)
+def test_checkpoint_landet_im_passenden_ordner(installer, http_server, checkpoint_ordner, tensoren, ziel):
+    srv = http_server(_safetensors(*tensoren))
+    assert installer.download_url_with_agent(srv.url("/file"), "checkpoints", "m.safetensors", None)
+    assert (checkpoint_ordner[ziel] / "m.safetensors").read_bytes() == srv.payload
+    assert sum(len(list(d.iterdir())) for d in checkpoint_ordner.values()) == 1
+
+
+def test_gguf_checkpoint_landet_in_diffusion_models(installer, http_server, checkpoint_ordner):
+    srv = http_server(b"GGUF" + b"x" * 50)
+    assert installer.download_url_with_agent(srv.url("/file"), "checkpoints", "m.gguf", None)
+    assert (checkpoint_ordner["diffusion_models"] / "m.gguf").exists()
+
+
+def test_selbst_gewaehlter_ordner_wird_nie_umgeleitet(installer, http_server, checkpoint_ordner):
+    srv = http_server(_safetensors("blocks.0.weight"))
+    ziel = checkpoint_ordner["checkpoints"]
+    assert installer.download_url_with_agent(srv.url("/file"), str(ziel), "m.safetensors", None)
+    assert (ziel / "m.safetensors").exists()
+
+
+@pytest.mark.parametrize("route", ["/file", "/norange"])
+def test_unlesbarer_kopf_bleibt_in_checkpoints(installer, http_server, checkpoint_ordner, route):
+    srv = http_server(b"kein safetensors" * 4)
+    assert installer.download_url_with_agent(srv.url(route), "checkpoints", "m.safetensors", None)
+    assert (checkpoint_ordner["checkpoints"] / "m.safetensors").exists()

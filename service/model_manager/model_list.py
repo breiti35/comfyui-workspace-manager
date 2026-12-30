@@ -42,6 +42,23 @@ _hash_dict_lock = threading.RLock()
 # proxy like RunPod's does not always survive.
 HASH_PUSH_INTERVAL_S = 5.0
 
+# A model file written to within the last seconds is probably still being
+# downloaded (aria2/wget/ComfyUI-Manager write straight to the final name).
+# Hashing it now would yield the hash of a half file, so it has to rest first.
+HASH_SETTLE_S = 30.0
+HASH_SETTLE_POLL_S = 5.0
+
+# Hashed first: the folders Civitai knows models for. Text encoders & co. are
+# often 10+ GB and never on Civitai, yet used to keep the actual models
+# waiting for their name and thumbnail.
+HASH_FIRST_FOLDERS = (
+    "loras", "embeddings", "checkpoints", "diffusion_models", "unet", "unet_gguf",
+)
+
+# The cache keeps "path -> sha256" (unchanged format, older versions may share
+# the folder) plus "path -> size:mtime" under this prefix.
+_STAT_PREFIX = "stat:"
+
 
 def _open_hash_dict():
     """Open the file-hash cache, or None if it's unavailable.
@@ -102,13 +119,52 @@ def _model_key(item):
     return (item["model_type"], item["model_name"], item["model_extension"])
 
 
-def save_file_hash(file_path, file_hash):
+def _file_signature(file_path):
+    st = os.stat(file_path)
+    return f"{st.st_size}:{int(st.st_mtime)}"
+
+
+def save_file_hash(file_path, file_hash, signature=None):
+    try:
+        signature = signature or _file_signature(file_path)
+    except OSError:
+        signature = None
     with _hash_dict_lock:
         file_hash_dict = _open_hash_dict()
         if file_hash_dict is None:
             return
         with file_hash_dict:
             file_hash_dict[file_path] = file_hash
+            if signature:
+                file_hash_dict[_STAT_PREFIX + file_path] = signature
+            else:
+                file_hash_dict.pop(_STAT_PREFIX + file_path, None)
+
+
+def cached_hash_for(cached_hashes, file_path, signature):
+    """Cached hash of a file, or None if it changed since it was hashed.
+
+    Entries written by older versions carry no signature. They are trusted
+    (re-reading every model from a network volume would take hours) and get
+    their signature on the next scan."""
+    file_hash = cached_hashes.get(file_path)
+    if file_hash is None:
+        return None
+    known = cached_hashes.get(_STAT_PREFIX + file_path)
+    return file_hash if known is None or known == signature else None
+
+
+def _stamp_signatures(signatures):
+    """Add the missing signature to entries of older versions."""
+    if not signatures:
+        return
+    with _hash_dict_lock:
+        file_hash_dict = _open_hash_dict()
+        if file_hash_dict is None:
+            return
+        with file_hash_dict:
+            for file_path, signature in signatures.items():
+                file_hash_dict[_STAT_PREFIX + file_path] = signature
 
 
 def compute_hash(file_path):
@@ -125,7 +181,7 @@ def process_file(folder, file, cached_hashes=None):
     file_path = folder_paths.get_full_path(folder, file)
     file_hash = None
     if cached_hashes is not None:
-        file_hash = cached_hashes.get(file_path)
+        file_hash = cached_hash_for(cached_hashes, file_path, _file_signature(file_path))
     [model_name, model_extension] = os.path.splitext(file)
     return {
         "model_name": model_name,
@@ -179,9 +235,70 @@ def scan_models():
             file_list = local_file_list
             _scan_done = True
             snapshot = list(file_list)
+    try:
+        _stamp_legacy_entries(cached_hashes, snapshot)
+    except Exception as e:
+        print(f"[Workspace Manager] Could not update hash cache: {e}")
     send_ws("model_list", snapshot)
     _ensure_hash_worker()
     return snapshot
+
+
+def _stamp_legacy_entries(cached_hashes, items):
+    signatures = {}
+    for item in items:
+        if item["file_hash"] is None:
+            continue
+        file_path = _item_path(item)
+        if file_path and _STAT_PREFIX + file_path not in cached_hashes:
+            signatures[file_path] = _file_signature(file_path)
+    _stamp_signatures(signatures)
+
+
+def _item_path(item):
+    return folder_paths.get_full_path(
+        item["model_type"], item["model_name"] + item["model_extension"]
+    )
+
+
+def _is_being_written(file_path):
+    """True while another program is probably still downloading this file."""
+    if os.path.exists(file_path + ".aria2"):
+        return True
+    age = time.time() - os.path.getmtime(file_path)
+    return 0 <= age < HASH_SETTLE_S
+
+
+def _next_unhashed(items, skip):
+    """(item, waiting): the next item to hash, or None. `waiting` is True if
+    there is work left, but only in files that are still being written."""
+    pending = [f for f in items if f["file_hash"] is None and _model_key(f) not in skip]
+    pending.sort(key=lambda f: f["model_type"] not in HASH_FIRST_FOLDERS)
+    waiting = False
+    for item in pending:
+        try:
+            if _is_being_written(_item_path(item)):
+                waiting = True
+                continue
+        except (OSError, TypeError):
+            pass  # vanished meanwhile - the hash attempt reports it
+        return item, False
+    return None, waiting
+
+
+def _hash_file(file_path):
+    """sha256 of the file (from the cache if it is already known), or None if
+    the file changed while it was being read."""
+    signature = _file_signature(file_path)
+    # The same file can be listed under several folder keys.
+    file_hash = cached_hash_for(_load_cached_hashes(), file_path, signature)
+    if file_hash is not None:
+        return file_hash
+    file_hash = compute_hash(file_path)
+    if _file_signature(file_path) != signature:
+        return None
+    save_file_hash(file_path, file_hash, signature)
+    return file_hash
 
 
 def _scan_worker():
@@ -234,33 +351,36 @@ def _hash_worker():
     last_push = time.monotonic()
     dirty = False
     while True:
-        with _state_lock:
-            with file_list_lock:
-                pending = next(
-                    (
-                        f
-                        for f in file_list
-                        if f["file_hash"] is None and _model_key(f) not in failed
-                    ),
-                    None,
-                )
-            if pending is None:
-                # Cleared under the same lock _ensure_hash_worker checks, so a
-                # scan finishing right now either sees us running (and we see
-                # its files next round) or starts a fresh worker.
-                _hash_running = False
-                break
+        with file_list_lock:
+            current = file_list
+            items = list(current)
+        # File system access, so outside the locks: the request handlers on
+        # the event loop take them too.
+        pending, waiting = _next_unhashed(items, failed)
+        if pending is None and not waiting:
+            with _state_lock:
+                with file_list_lock:
+                    unchanged = file_list is current
+                if unchanged:
+                    # Cleared under the same lock _ensure_hash_worker checks,
+                    # so a scan finishing right now either sees us running
+                    # (and we see its files next round) or starts a fresh
+                    # worker.
+                    _hash_running = False
+                    break
+            continue
+        if pending is None:
+            time.sleep(HASH_SETTLE_POLL_S)
+            continue
         key = _model_key(pending)
         try:
-            file_path = folder_paths.get_full_path(
-                pending["model_type"], pending["model_name"] + pending["model_extension"]
-            )
-            file_hash = compute_hash(file_path)
-            save_file_hash(file_path, file_hash)
+            file_hash = _hash_file(_item_path(pending))
         except Exception as e:
             failed.add(key)
             print(f"Error calculating hash for file: {pending['model_name']}. Error: {e}")
             continue
+        if file_hash is None:
+            continue  # still being written - try again once it has settled
         with file_list_lock:
             for f in file_list:
                 if _model_key(f) == key:
@@ -322,7 +442,8 @@ async def get_model_list(request):
 
 
 # Folders scan_models() skips; never offered for deletion either.
-EXCLUDED_FOLDERS = ("configs", "custom_nodes")
+# "datasets" (ComfyUI >= 0.45) holds training images, not models.
+EXCLUDED_FOLDERS = ("configs", "custom_nodes", "datasets")
 PREVIEW_SUFFIXES = [".jpg", ".png", ".jpeg", ".gif"]
 PREVIEW_SUFFIXES += [".preview" + x for x in PREVIEW_SUFFIXES]
 
@@ -334,6 +455,7 @@ def _forget_hash(file_path):
             return
         with file_hash_dict:
             file_hash_dict.pop(file_path, None)
+            file_hash_dict.pop(_STAT_PREFIX + file_path, None)
 
 
 def delete_model_files(model_type, model_name, model_extension):

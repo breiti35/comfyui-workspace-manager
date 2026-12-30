@@ -1,5 +1,6 @@
 import asyncio
 import ipaddress
+import json
 import os
 import re
 import shutil
@@ -730,12 +731,65 @@ def resolve_folder_dir(folder_key):
     paths = folder_paths.folder_names_and_paths[folder_key][0]
     if not paths:
         raise ValueError(f"No directory registered for model folder '{folder_key}'")
+    chosen = paths[0]
     root = os.environ.get("WORKSPACE_MANAGER_MODEL_ROOT")
     if root:
+        chosen = next((p for p in paths if is_within(root, p)), chosen)
+    # ComfyUI lists the old folder name ("unet", "clip") before the current
+    # one - prefer the current one next to it.
+    if os.path.basename(os.path.normpath(chosen)) == _LEGACY_FOLDER_NAMES.get(folder_key):
+        current = os.path.join(os.path.dirname(os.path.normpath(chosen)), folder_key)
         for p in paths:
-            if is_within(root, p):
+            if os.path.normpath(p) == current:
                 return p
-    return paths[0]
+    return chosen
+
+
+_LEGACY_FOLDER_NAMES = {"diffusion_models": "unet", "text_encoders": "clip"}
+
+# Tensor prefixes of a text encoder or VAE bundled into a full checkpoint
+# (see comfy/supported_models.py).
+_BUNDLED_PREFIXES = (
+    "first_stage_model.", "cond_stage_model.", "conditioner.", "text_encoders.",
+    "text_encoder.", "vae.", "pretransform.model.", "clip_l.", "clip_g.", "t5xxl.",
+)
+_MAX_SAFETENSORS_HEADER = 100 * 1024 * 1024
+
+
+def _read_range(url, start, length, auth_host):
+    with _open(url, {"Range": f"bytes={start}-{start + length - 1}"}, auth_host=auth_host) as resp:
+        if resp.status != 206:
+            raise ValueError("no range support")
+        data = resp.read(length)
+    if len(data) != length:
+        raise ValueError("short read")
+    return data
+
+
+def is_diffusion_only(url, file_name, auth_host=None):
+    """Does this "checkpoint" contain only the diffusion model?
+
+    Civitai files Krea 2, Flux, Z-Image & co. under "Checkpoint" although most
+    of them come without text encoder and VAE. ComfyUI loads those with "Load
+    Diffusion Model" from diffusion_models - in checkpoints that node never
+    offers them, and .gguf files are not even listed there. Decided from the
+    tensor names in the safetensors header, read before the download. False
+    whenever it can't be told."""
+    ext = os.path.splitext(file_name)[1].lower()
+    if ext == ".gguf":
+        return True
+    if ext not in (".safetensors", ".sft"):
+        return False
+    try:
+        size = int.from_bytes(_read_range(url, 0, 8, auth_host), "little")
+        if not 2 <= size <= _MAX_SAFETENSORS_HEADER:
+            return False
+        header = json.loads(_read_range(url, 8, size, auth_host))
+        names = [k for k in header if k != "__metadata__"]
+    except Exception as e:
+        _log(f"[Workspace Manager] Could not inspect {file_name}: {e}")
+        return False
+    return bool(names) and not any(n.startswith(_BUNDLED_PREFIXES) for n in names)
 
 
 def get_model_dir(save_path):
@@ -829,6 +883,14 @@ def _download_to_folder(url, save_path, file_name, file_hash, force_filename, ac
                 file_name = os.path.basename(disposition_name.replace("\\", "/"))
         file_name = sanitize_model_filename(file_name)
 
+        # Only for the folder key: a directory picked by the user is final.
+        if (
+            save_path == "checkpoints"
+            and "diffusion_models" in folder_paths.folder_names_and_paths
+            and is_diffusion_only(final_url, file_name, auth_host)
+        ):
+            save_path = "diffusion_models"
+            _log(f"[Workspace Manager] {file_name} is a diffusion model without text encoder/VAE, saving to {save_path}")
         target_dir = get_model_dir(save_path)
         file_path = os.path.join(target_dir, file_name)
         with download_tasks_lock:

@@ -54,6 +54,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   clip_vision: "CLIP Vision",
   unet: "UNet",
   diffusion_models: "Diffusion",
+  unet_gguf: "Diffusion (GGUF)",
 };
 
 export function prettyCategory(key: string): string {
