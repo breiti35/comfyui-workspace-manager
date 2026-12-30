@@ -2,7 +2,7 @@
 
 ## Hier weitermachen (Stand 2026-12-30)
 
-**v2.2.2 ist fertig gebaut, aber noch nicht gepusht/getaggt** (Branch `claude/runpod-checkpoint-display-c37830`).
+**Release `v2.2.2` auf GitHub (`origin`, breiti35).**
 Anlass: auf Runpod blieb „Checkpoints“ leer.
 
 | Behoben | Ursache |
@@ -20,7 +20,7 @@ Anlass: auf Runpod blieb „Checkpoints“ leer.
 **Im Browser geprüft (ComfyUI 0.27.0, Port 8189):** Checkpoint-Anzeige, Drag & Drop, Name mit Punkt, Galerie-Laden,
 Speichern nach 502, Sprache. **Nicht geprüft:** echter Pod (0.45.6/0.49.0), Modell-Download über die Oberfläche.
 
-**Nächste Schritte:** nach `main`, Tag `v2.2.2` pushen, dann im Runpod-Image `WORKSPACE_MANAGER_REF=v2.2.2`
+**Nächste Schritte:** im Runpod-Image `WORKSPACE_MANAGER_REF=v2.2.2`
 (macht nur die Runpod-Instanz; `runpod-sdxl` steht noch auf v2.1.0).
 
 **Offen (mit User klären):** alte falsche Hashes heilen nur, wenn sich die Datei ändert (sonst Ordner
