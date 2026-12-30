@@ -70,6 +70,7 @@ export function calcInputListRecursive(
       if (Array.isArray(value)) {
         const parentID = value[0];
         const parentNode = prompt[parentID];
+        if (!parentNode) return; // a plain list value, not a link
         if (!parentNode.children) {
           parentNode.children = [];
         }

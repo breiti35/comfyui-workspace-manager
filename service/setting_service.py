@@ -48,7 +48,12 @@ async def save_settings(request):
     new_dir = data.get('myWorkflowsDir') if isinstance(data, dict) else None
     if isinstance(new_dir, dict):
         new_dir = new_dir.get('path')
-    if isinstance(new_dir, str) and new_dir and is_forbidden_workflows_dir(new_dir):
+    # The UI sends the default folder along with every first save. It is used
+    # anyway, so it must not block saving when ComfyUI itself lives under a
+    # protected path (/root, C:\\Program Files).
+    default_dir = os.path.join(comfy_path, 'my_workflows')
+    is_default = isinstance(new_dir, str) and os.path.normcase(os.path.normpath(new_dir)) == os.path.normcase(default_dir)
+    if isinstance(new_dir, str) and new_dir and not is_default and is_forbidden_workflows_dir(new_dir):
         return bad_path_response("Operation not permitted: this folder cannot be used as workflows folder")
     file_name = os.path.join(db_dir_path, 'settings.json')
     # Offload file writing to a separate thread. Atomic + UTF-8: a truncated

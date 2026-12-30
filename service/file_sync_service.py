@@ -5,12 +5,13 @@ import server
 import os
 from aiohttp import web
 import json
+import re
 import uuid
 from pathlib import Path
 from .twoway_sync_folder_service import *
 import shutil
 from .scan_my_workflows_folder import *
-from .path_utils import safe_join, safe_name, is_within, check_browse_allowed, UnsafePathError, bad_path_response, other_file_exists
+from .path_utils import atomic_write_text, safe_join, safe_name, is_within, check_browse_allowed, UnsafePathError, bad_path_response, other_file_exists
 
 
 def _wf_path(user_path):
@@ -56,8 +57,9 @@ def save_file_sync(reqJson):
     
     # If checks pass, write the new JSON data to the file
     try:
-        with open(current_path, 'w', encoding='utf-8') as file:
-            file.write(new_json_data_str)
+        # Atomic: with a full volume open('w') had already emptied the file
+        # when the write failed, and the workflow was gone.
+        atomic_write_text(current_path, new_json_data_str)
         return {"success": True}
     except Exception as e:
         return { "error": str(e)}
@@ -116,9 +118,16 @@ def create_workflow_file_sync(reqJson):
         abs_path.mkdir(parents=True, exist_ok=True)
         
         # Ensuring the file name is unique
+        # The client usually sends the name without extension, so anything but
+        # ".json" belongs to the name ("SD1.5 upscale" used to become "SD1").
         base_name, extension = os.path.splitext(name)
-        if extension != '.json':  # Ensure the extension is .json
-            extension = '.json'
+        if extension.lower() != '.json':
+            base_name = name
+        extension = '.json'
+        if os.name == 'nt':
+            # "Flux: test" would write into a hidden NTFS stream of a file
+            # "Flux". Path separators are left to _wf_path below.
+            base_name = re.sub(r'[<>:"|?*\x00-\x1f]', '_', base_name)
         new_file_name = base_name + extension
         counter = 1
         while (abs_path / new_file_name).exists():
@@ -136,7 +145,7 @@ def create_workflow_file_sync(reqJson):
         raise
     except Exception as e:
         print(f"Failed to create workflow file: {e}")
-        return {}  # In case of any error
+        return {"error": str(e)}
 
 def read_workflow_file(path, id):
     abs_path = _wf_path(path)
@@ -289,7 +298,9 @@ def generate_unique_file_name_sync(reqJson):
 
     path = Path(_wf_path(file_path))
     if not path.parent.is_dir():
-        return {"success": False, "error": "Directory of the provided path does not exist"}
+        # Fresh install: the folder is created with the first workflow. An
+        # error here made the UI replace the chosen name by "Untitled Flow".
+        return {"success": True, "uniqueName": path.name}
 
     original_name = path.stem
     extension = path.suffix

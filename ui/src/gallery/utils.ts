@@ -23,20 +23,34 @@ export function getMetadataFromUrl(url: string) {
     .then(async (blob) => {
       const fileName = url.split("/").pop() ?? "";
       const fileObj = new File([blob], fileName);
-      if (isVideoName(url)) {
-        return getVideoMetadata(fileObj) as Promise<MetaData>;
-      }
-      if (extension === "webp") {
-        return getWebpMetadata(fileObj) as Promise<MetaData>;
-      }
-      const metaData = (await getPngMetadata(fileObj)) as MetaData<string>;
-      const prompt = JSON.parse(metaData?.prompt);
-      const workflow = JSON.parse(metaData?.workflow);
+      const raw = (await (isVideoName(url)
+        ? getVideoMetadata(fileObj)
+        : extension === "webp"
+          ? getWebpMetadata(fileObj)
+          : getPngMetadata(fileObj))) as Partial<MetaData> | undefined;
       return {
-        prompt,
-        workflow,
+        prompt: parseMetaJson(raw?.prompt),
+        workflow: parseMetaJson(raw?.workflow),
       } as MetaData;
     });
+}
+
+/**
+ * Embedded metadata is a JSON string in PNG/WebP and, depending on the node,
+ * a string or an object in videos. ComfyUI writes bare NaN, which is not
+ * valid JSON. Undefined when missing or unreadable.
+ */
+export function parseMetaJson(value: unknown): unknown {
+  if (typeof value !== "string") return value ?? undefined;
+  try {
+    return JSON.parse(value);
+  } catch {
+    try {
+      return JSON.parse(value.replace(/\bNaN\b/g, "null"));
+    } catch {
+      return undefined;
+    }
+  }
 }
 
 export function clipboard(text: string) {

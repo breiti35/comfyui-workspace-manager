@@ -170,6 +170,9 @@ export default function App() {
       // Hydrate the Civitai API key from server-side settings (and migrate any
       // legacy localStorage key) now that userSettings is loaded.
       await loadCivitApiKey();
+      // LanguageProvider mounted before the settings existed - without this
+      // the UI fell back to English after every reload.
+      window.dispatchEvent(new Event("language"));
     } catch (error) {
       console.error("🦄Workspace Manager - Error loading db", error);
     }
@@ -245,28 +248,33 @@ export default function App() {
       : null;
 
     app.ui.dialog.close();
+    let graphLoaded: unknown;
     if (version) {
       setCurVersion(version);
       setCurFlowIDAndName({
         ...flow,
         json: version.json,
       });
-      app.loadGraphData(JSON.parse(version.json));
+      graphLoaded = app.loadGraphData(JSON.parse(version.json));
     } else {
       setCurFlowIDAndName(flow);
       setCurVersion(null);
-      app.loadGraphData(JSON.parse(flow.json));
+      graphLoaded = app.loadGraphData(JSON.parse(flow.json));
     }
     // A workflow just landed on the canvas - the surface should be free,
     // not one level back into whatever was open before.
     resetRoutes();
     isDirty && setIsDirty(false);
+    await graphLoaded;
   };
 
   const loadWorkflowID = async (
     id: string | null,
     versionID?: string | null,
     forceLoad: boolean = false,
+    // Runs once the workflow is on the canvas - also when the user first has
+    // to answer the save/discard dialog.
+    onLoaded?: () => Promise<void>,
   ) => {
     // No current workflow, id is null when you deleted current workflow
     if (id === null) {
@@ -280,15 +288,25 @@ export default function App() {
       workflowsTable?.curWorkflow == null ||
       userSettingsTable?.settings?.disableUnsavedWarning
     ) {
-      loadWorkflowIDImpl(id, versionID);
+      await loadWorkflowIDImpl(id, versionID);
+      await onLoaded?.();
       return;
     }
     // prompt when auto save disabled and dirty
-    showSaveOrDiscardCurWorkflowDialog(id);
+    showSaveOrDiscardCurWorkflowDialog(id, onLoaded);
   };
-  const showSaveOrDiscardCurWorkflowDialog = async (newIDToLoad?: string) => {
+  const showSaveOrDiscardCurWorkflowDialog = async (
+    newIDToLoad?: string,
+    onLoaded?: () => Promise<void>,
+  ) => {
+    const loadNew = async () => {
+      if (!newIDToLoad) return;
+      await loadWorkflowIDImpl(newIDToLoad);
+      await onLoaded?.();
+    };
     const buttons = [
-      newIDToLoad
+      // onLoaded can't run in another tab
+      newIDToLoad && !onLoaded
         ? {
             label: "Open in new tab",
             icon: <IconExternalLink />,
@@ -302,16 +320,14 @@ export default function App() {
         colorScheme: "blue",
         onClick: async () => {
           await saveCurWorkflow();
-          newIDToLoad && loadWorkflowIDImpl(newIDToLoad);
+          await loadNew();
         },
       },
     ];
     buttons.push({
       label: "Discard",
       colorScheme: "red",
-      onClick: async () => {
-        newIDToLoad && loadWorkflowIDImpl(newIDToLoad);
-      },
+      onClick: loadNew,
     });
     showDialog(
       `Please save or discard your changes to "${workflowsTable?.curWorkflow?.name}" before leaving, or your changes will be lost.`,
@@ -319,13 +335,16 @@ export default function App() {
     );
   };
 
-  const loadNewWorkflow = async (input?: { json?: string; name?: string }) => {
+  const loadNewWorkflow = async (
+    input?: { json?: string; name?: string },
+    onLoaded?: () => Promise<void>,
+  ) => {
     const jsonStr = input?.json ?? JSON.stringify(defaultGraph);
     const flow = await workflowsTable?.createFlow({
       json: jsonStr,
       name: input?.name,
     });
-    flow && (await loadWorkflowID(flow.id));
+    flow && (await loadWorkflowID(flow.id, null, false, onLoaded));
     resetRoutes();
   };
 
@@ -349,17 +368,26 @@ export default function App() {
       });
       return;
     }
-    if (!overwriteCurrent) {
-      loadNewWorkflow({ name: fileName });
-    } else {
-      saveCurWorkflow();
-    }
     const blob = await res.blob();
     const fileObj = new File([blob], fileName, {
       type: res.headers.get("Content-Type") || "",
     });
-    await app.handleFile(fileObj);
-    resetRoutes();
+    // Only after the target workflow is on the canvas: run in parallel, the
+    // default graph could overwrite the file's graph, and with unsaved changes
+    // the file's graph ended up in the OLD workflow.
+    const openFile = async () => {
+      await app.handleFile(fileObj);
+      resetRoutes();
+    };
+    if (!overwriteCurrent) {
+      await loadNewWorkflow(
+        { name: fileName.replace(/\.(json|png|webp|jpe?g|mp4|webm)$/i, "") },
+        openFile,
+      );
+    } else {
+      await saveCurWorkflow();
+      await openFile();
+    }
   };
 
   const onDuplicateWorkflow = async (

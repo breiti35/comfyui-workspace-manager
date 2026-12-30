@@ -185,6 +185,45 @@ def test_create_workflow_mit_pfad_im_namen_bleibt_drin(workflows, tmp_path):
     assert not (tmp_path / "boese.json").exists()
 
 
+def _create(name):
+    return file_sync_service.create_workflow_file_sync(
+        {"parentFolderPath": "", "name": name, "json": "{}"}
+    )
+
+
+def test_create_workflow_behaelt_punkte_im_namen(workflows):
+    assert _create("SD1.5 upscale") == {"name": "SD1.5 upscale"}
+    assert (workflows["wf"] / "SD1.5 upscale.json").exists()
+    assert _create("SD1.5 upscale") == {"name": "SD1.5 upscale_1"}
+    assert _create("fertig.json") == {"name": "fertig"}
+
+
+@pytest.mark.skipif(os.name != "nt", reason="nur Windows verbietet diese Zeichen")
+def test_create_workflow_ersetzt_unter_windows_verbotene_zeichen(workflows):
+    assert _create("Flux: test?") == {"name": "Flux_ test_"}
+    assert (workflows["wf"] / "Flux_ test_.json").read_text() == "{}"
+
+
+def test_gen_unique_name_ohne_workflow_ordner_behaelt_den_wunschnamen(workflows, monkeypatch, tmp_path):
+    monkeypatch.setattr(file_sync_service, "get_my_workflows_dir", lambda: str(tmp_path / "neu"))
+    assert file_sync_service.generate_unique_file_name_sync({"path": "portrait.json"}) == {
+        "success": True, "uniqueName": "portrait.json",
+    }
+
+
+def test_fehlgeschlagenes_speichern_laesst_die_alte_datei_heil(workflows, monkeypatch):
+    vorher = (workflows["wf"] / "flow.json").read_text(encoding="utf-8")
+
+    def voll(fd):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(path_utils.os, "fsync", voll)
+    antwort = file_sync_service.save_file_sync({"path": "flow.json", "json": vorher.replace("}}}", "}}, \"x\": 1}")})
+    assert "error" in antwort
+    assert (workflows["wf"] / "flow.json").read_text(encoding="utf-8") == vorher
+    assert [p.name for p in workflows["wf"].iterdir() if p.is_file()] == ["flow.json"]
+
+
 def test_get_workflow_file_ausserhalb_ist_400(workflows):
     status, _ = _call(
         [("POST", "/g", file_sync_service.get_workflow_file)], "POST", "/g",
@@ -460,7 +499,7 @@ def test_atomic_write_laesst_alte_datei_bei_fehler_stehen(tmp_path, monkeypatch)
     def kaputt(*a, **kw):
         raise OSError("Platte voll")
 
-    monkeypatch.setattr(path_utils.os, "replace", kaputt)
+    monkeypatch.setattr(path_utils, "_replace_with_retry", kaputt)
     with pytest.raises(OSError):
         path_utils.atomic_write_text(str(ziel), "neu")
     assert ziel.read_text(encoding="utf-8") == "alt"

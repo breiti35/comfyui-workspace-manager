@@ -17,19 +17,23 @@ export default function MetadataForm({ media }: { media: Media | null }) {
   const [imagePrompt, setImagePrompt] = useState<ImagePrompt>();
 
   useEffect(() => {
-    if (media) {
-      getMetadataFromUrl(
-        viewMediaUrl(media.localPath),
-      ).then((data) => {
-        setImagePrompt(data.prompt);
-      });
-    } else {
-      app
-        .graphToPrompt(app.graph)
-        .then((data: { output: any; workflow: any }) => {
-          setImagePrompt(data.output);
-        });
-    }
+    // Clear first: a file without readable metadata must not keep showing the
+    // previous image's prompt, and a late answer must not replace a newer one.
+    let cancelled = false;
+    setImagePrompt(undefined);
+    const load: Promise<ImagePrompt | undefined> = media
+      ? getMetadataFromUrl(viewMediaUrl(media.localPath)).then((d) => d.prompt)
+      : app
+          .graphToPrompt(app.graph)
+          .then((d: { output: any; workflow: any }) => d.output);
+    load
+      .then((prompt) => {
+        if (!cancelled) setImagePrompt(prompt);
+      })
+      .catch((e) => console.warn("No readable generation data:", e));
+    return () => {
+      cancelled = true;
+    };
   }, [media]);
 
   useEffect(() => {

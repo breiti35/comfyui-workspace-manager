@@ -12,6 +12,7 @@ as `user_path` is absolute ("/etc", "C:\\Windows") and happily walks out with
 import os
 import re
 import threading
+import time
 
 from aiohttp import web
 
@@ -174,13 +175,35 @@ def atomic_write_text(path, text):
             f.write(text)
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp_path, path)
+        _replace_with_retry(tmp_path, path)
     except BaseException:
         try:
             os.remove(tmp_path)
         except OSError:
             pass
         raise
+
+
+def _replace_with_retry(src, dst, attempts=5):
+    """os.replace, but Windows refuses while a reader (folder scan, virus
+    scanner) has the target open - that passes within milliseconds."""
+    if os.name == "nt" and os.path.exists(dst):
+        # ReplaceFile keeps the creation time of dst (os.replace takes over
+        # the one of src) - workflows are sorted by it.
+        import ctypes
+
+        if ctypes.windll.kernel32.ReplaceFileW(
+            ctypes.c_wchar_p(dst), ctypes.c_wchar_p(src), None, 0, None, None
+        ):
+            return
+    for attempt in range(attempts):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if os.name != "nt" or attempt == attempts - 1:
+                raise
+            time.sleep(0.05)
 
 
 def other_file_exists(src, dst):

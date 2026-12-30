@@ -10,7 +10,8 @@ export function getPngMetadata(file: File) {
       // Check that the PNG signature is present
       if (dataView.getUint32(0) !== 0x89504e47) {
         console.error("Not a valid PNG file");
-        reject();
+        reject(new Error("Not a valid PNG file"));
+        return;
       }
 
       // Start searching for chunks after the PNG signature
@@ -150,12 +151,14 @@ export function getWebpMetadata(file: File) {
           );
           for (const key in data) {
             const value = data[key];
+            if (typeof value !== "string") continue; // numeric EXIF tag
             const index = value.indexOf(":");
             txt_chunks[value.slice(0, index)] = value.slice(index + 1);
           }
         }
 
-        offset += 8 + chunk_length;
+        // RIFF chunks are padded to an even length.
+        offset += 8 + chunk_length + (chunk_length % 2);
       }
 
       r(txt_chunks);
@@ -174,6 +177,14 @@ export function isVideoName(name: string) {
   }
 
   return false;
+}
+
+function parseComment(content: string) {
+  try {
+    return JSON.parse(content);
+  } catch {
+    return undefined; // some other tool's comment
+  }
 }
 
 export function getVideoMetadata(file) {
@@ -215,8 +226,7 @@ export function getVideoMetadata(file) {
                     offset + 2 + n_octets + length,
                   ),
                 );
-                const json = JSON.parse(content);
-                r(json);
+                r(parseComment(content));
                 return;
               }
             }
@@ -243,8 +253,7 @@ export function getVideoMetadata(file) {
               const content = decoder.decode(
                 videoData.slice(offset + 12, offset + 12 + size),
               );
-              const json = JSON.parse(content);
-              r(json);
+              r(parseComment(content));
               return;
             }
           }
@@ -253,9 +262,9 @@ export function getVideoMetadata(file) {
         }
       } else {
         console.error("Unknown magic: " + dataView.getUint32(0));
-        r();
-        return;
       }
+      // No comment tag found - without this the promise never settled.
+      r(undefined);
     };
 
     reader.readAsArrayBuffer(file);

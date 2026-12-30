@@ -117,8 +117,9 @@ function mutate<T>(
   return serialize(async () => {
     // Refuse to write unless we hold a successfully loaded list. Loading here
     // (inside the queue) instead of via listPrompts() avoids waiting on
-    // ourselves.
-    const current = cache ?? (await loadFromServer());
+    // ourselves. Never from the cache: the whole file is rewritten, so a
+    // stale list would drop what another tab or browser saved meanwhile.
+    const current = await loadFromServer();
     const { list, result } = change([...current]);
     await persist(list);
     return result;

@@ -166,7 +166,12 @@ export namespace TwowaySyncAPI {
         },
         body: JSON.stringify(input),
       });
-      const result: { name?: string } = await response.json();
+      const result: { name?: string; error?: string } = await response.json();
+      if (!response.ok || result.error) {
+        // The file does not exist - silence here meant a workflow that was
+        // gone after the next reload.
+        throw new Error(result.error ?? `HTTP ${response.status}`);
+      }
 
       result.name &&
         (await indexdb.workflows?.update(id, {
@@ -178,7 +183,7 @@ export namespace TwowaySyncAPI {
         `Error creating file <${id}> at "${parentFolderID}"`,
         error,
       );
-      alert(`Error creating file <${id}> at "${parentFolderID}"`);
+      alert(`Error creating file "${name}" at "${parentFolderID ?? ""}": ${error}`);
       return {};
     }
   }

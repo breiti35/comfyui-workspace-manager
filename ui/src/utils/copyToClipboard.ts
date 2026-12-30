@@ -3,11 +3,27 @@ import type { useToast } from "@chakra-ui/react";
 /** Writes text to the clipboard; resolves false when unavailable or rejected. */
 export async function copyText(text: string): Promise<boolean> {
   try {
-    if (!navigator.clipboard?.writeText) return false;
+    // Missing on plain http (ComfyUI opened via a LAN address).
+    if (!navigator.clipboard?.writeText) return copyViaTextarea(text);
     await navigator.clipboard.writeText(text);
     return true;
   } catch {
     return false;
+  }
+}
+
+function copyViaTextarea(text: string): boolean {
+  const previous = document.activeElement as HTMLElement | null;
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.appendChild(area);
+  try {
+    area.select();
+    return document.execCommand("copy");
+  } finally {
+    area.remove();
+    previous?.focus?.();
   }
 }
 
