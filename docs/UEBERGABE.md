@@ -1,6 +1,34 @@
 # Übergabe – Workspace-Manager
 
-## Hier weitermachen (Stand 2026-12-18)
+## Hier weitermachen (Stand 2026-12-30)
+
+**v2.2.2 ist fertig gebaut, aber noch nicht gepusht/getaggt** (Branch `claude/runpod-checkpoint-display-c37830`).
+Anlass: auf Runpod blieb „Checkpoints“ leer.
+
+| Behoben | Ursache |
+|---|---|
+| „Checkpoints“ leer | Krea-2-/Z-Image-Modelle liegen in `diffusion_models`, der Startfilter zeigte nur `checkpoints` → `modelFolders.ts` |
+| Checkpoint-Download im falschen Ordner | ohne Text-Encoder/VAE (Safetensors-Kopf vorab gelesen) oder `.gguf` → jetzt `diffusion_models`; selbst gewählter Ordner gilt immer |
+| Karte dauerhaft ohne Name/Bild | halb geladene Datei gehasht, Hash nie erneuert → Cache merkt sich Größe/Zeit (`stat:`-Einträge), alte Einträge gelten weiter |
+| Workflow „SD1.5 x“ wurde „SD1“; verbotene Zeichen unter Windows | `create_workflow_file_sync` |
+| Datenverlust beim Speichern | erst Datei, dann indexdb; atomar geschrieben (`ReplaceFileW` erhält die Erstellzeit) |
+| Galerie „In neuem Workflow laden“ | lief parallel, falsche Workflow-ID |
+| Download hing nach Verbindungsabriss | neue Route `/model_manager/download_status` |
+| Prompt-Bibliothek, Sperre/Titelbild, ZIP-Export mit mehreren Browsern | alte Browser-Kopien |
+| Sprache nach F5 englisch; Civitai-Key an fremde Hosts; Drag & Drop; Notiz bei Esc; WebP/Video-Metadaten; Kopieren über http | siehe Commits |
+
+**Im Browser geprüft (ComfyUI 0.27.0, Port 8189):** Checkpoint-Anzeige, Drag & Drop, Name mit Punkt, Galerie-Laden,
+Speichern nach 502, Sprache. **Nicht geprüft:** echter Pod (0.45.6/0.49.0), Modell-Download über die Oberfläche.
+
+**Nächste Schritte:** nach `main`, Tag `v2.2.2` pushen, dann im Runpod-Image `WORKSPACE_MANAGER_REF=v2.2.2`
+(macht nur die Runpod-Instanz; `runpod-sdxl` steht noch auf v2.1.0).
+
+**Offen (mit User klären):** alte falsche Hashes heilen nur, wenn sich die Datei ändert (sonst Ordner
+`node_data/workspace-manager-hash` löschen → hasht alles neu); Client-Hash beim Install ungeprüft;
+`/workspace/get_settings` liefert den Civitai-Key; `.zip`-Downloads; Notiz-Symbol auf Modellkarte.
+Fahrplan: nur noch Nr. 13 Recipe-System (groß, erst Plan vorlegen).
+
+## Vorheriger Stand (2026-12-18, v2.2.1)
 
 **Release `v2.2.1` auf GitHub (`origin`, breiti35).** Anlass: auf Runpod (ComfyUI v0.45.6,
 Frontend 1.58.5) „funktioniert der Manager nicht mehr“; genaues Fehlerbild ist noch nicht bekannt.
