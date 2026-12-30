@@ -74,6 +74,8 @@ export class WorkflowsTable extends TableBase<Workflow> {
   }
 
   async generateUniqueName(name?: string, parentFolderID?: string) {
+    // "sdxl/portrait" is a name, not a path
+    name = name?.replace(/[\\/]/g, "_");
     const twoWaySyncEnabled = await userSettingsTable?.getSetting("twoWaySync");
     if (twoWaySyncEnabled) {
       const fileName = await TwowaySyncAPI.genFileUniqueName(
@@ -131,7 +133,12 @@ export class WorkflowsTable extends TableBase<Workflow> {
     // add to my_workflows/
     const twoWaySyncEnabled = await userSettingsTable?.getSetting("twoWaySync");
     if (twoWaySyncEnabled) {
-      await TwowaySyncAPI.createWorkflow(newWorkflow);
+      const created = await TwowaySyncAPI.createWorkflow(newWorkflow);
+      if (!created?.name) {
+        // No file, no workflow (the user already got a message).
+        await indexdb.workflows.delete(newWorkflow.id);
+        return undefined;
+      }
       return await this.get(newWorkflow.id);
     }
     return newWorkflow;
@@ -149,7 +156,17 @@ export class WorkflowsTable extends TableBase<Workflow> {
     id: string,
     change: Omit<Partial<Workflow>, "id" | "name" | "parentFolderID" | "json">,
   ): Promise<Workflow | null> {
-    return this._update(id, change);
+    const updated = await this._update(id, change);
+    // Lock and cover have to reach the file as well - otherwise they are gone
+    // in the next browser / on the next pod.
+    if (
+      ("saveLock" in change || "coverMediaPath" in change) &&
+      (await userSettingsTable?.getSetting("twoWaySync"))
+    ) {
+      const onDisk = await this.get(id);
+      if (onDisk) await TwowaySyncAPI.saveWorkflow(onDisk);
+    }
+    return updated;
   }
   private async _update(
     id: string,
@@ -160,7 +177,11 @@ export class WorkflowsTable extends TableBase<Workflow> {
     const newWorkflow = (await indexdb.workflows.get(id)) ?? null;
     //update curWorkflow RAM
     if (this._curWorkflow && this._curWorkflow.id === id) {
-      this._curWorkflow = newWorkflow;
+      // The indexdb row may hold an older json than the file that was opened.
+      this._curWorkflow =
+        newWorkflow && change.json === undefined
+          ? { ...newWorkflow, json: this._curWorkflow.json }
+          : newWorkflow;
     }
     return newWorkflow;
   }
@@ -168,47 +189,55 @@ export class WorkflowsTable extends TableBase<Workflow> {
   async updateFolder(id: string, change: Pick<Workflow, "parentFolderID">) {
     const twoWaySyncEnabled = await userSettingsTable?.getSetting("twoWaySync");
     const oldWorkflow = await this.get(id);
-    const newWorkflow = await this.updateMetaInfo(id, change as any);
-    if (!newWorkflow || !oldWorkflow) {
+    if (!oldWorkflow) {
       return;
     }
-    if (twoWaySyncEnabled) {
-      await TwowaySyncAPI.moveWorkflow(oldWorkflow, change.parentFolderID!);
+    // File first: a row pointing to a place the file never reached can't be
+    // opened anymore.
+    if (
+      twoWaySyncEnabled &&
+      !(await TwowaySyncAPI.moveWorkflow(oldWorkflow, change.parentFolderID!))
+    ) {
+      return;
     }
+    await this.updateMetaInfo(id, change as any);
   }
   public async genLastManualSavedJson(id: string) {
     const changelog = await changelogsTable?.getLastestByWorkflowID(id);
     return changelog?.json;
   }
+  /** Returns null when the file could not be renamed (nothing changed). */
   public async updateName(id: string, change: Pick<Workflow, "name">) {
     const before = await this.get(id);
     const twoWaySyncEnabled = await userSettingsTable?.getSetting("twoWaySync");
     if (twoWaySyncEnabled) {
-      before &&
-        (await TwowaySyncAPI.renameWorkflow(before, change.name + ".json"));
+      if (
+        !before ||
+        !(await TwowaySyncAPI.renameWorkflow(before, change.name + ".json"))
+      ) {
+        return null;
+      }
     }
     return await this.updateMetaInfo(id, change as any);
   }
   public async updateFlow(id: string, input: Pick<Workflow, "json">) {
     const before = await this.get(id, false);
     if (before == null) {
-      return;
+      // Must not look like a successful save.
+      throw new Error("Workflow not found: " + id);
     }
-    const beforeStr = JSON.stringify(before.json);
-    const afterStr = JSON.stringify(input.json);
-    if (beforeStr === afterStr) {
-      // no change detected
-      return;
-    }
-    const after = await this._update(id, {
-      updateTime: Date.now(),
-      json: input.json,
-    });
-    // save to my_workflows/
+    const change = { updateTime: Date.now(), json: input.json };
     const twoWaySyncEnabled = await userSettingsTable?.getSetting("twoWaySync");
     if (twoWaySyncEnabled) {
-      after && (await TwowaySyncAPI.saveWorkflow(after));
+      // File first, indexdb only after it succeeded. The other way round a
+      // failed save was remembered as saved, and saving again found "no
+      // change" and wrote nothing. No comparison with indexdb either: the
+      // file may have been changed by another browser.
+      await TwowaySyncAPI.saveWorkflow({ ...before, ...change });
+    } else if (before.json === input.json) {
+      return;
     }
+    await this._update(id, change);
   }
 
   /**
@@ -242,7 +271,6 @@ export class WorkflowsTable extends TableBase<Workflow> {
         createTime: time,
         tags: [],
       };
-      newWorkflows.push(newWorkflow);
       const twoWaySyncEnabled =
         await userSettingsTable?.getSetting("twoWaySync");
       if (twoWaySyncEnabled) {
@@ -256,11 +284,16 @@ export class WorkflowsTable extends TableBase<Workflow> {
               newWorkflow.id = existingWorkflowID;
             }
           }
-          TwowaySyncAPI.createWorkflow(newWorkflow);
+          // Awaited: the next name is only unique once this file exists.
+          const created = await TwowaySyncAPI.createWorkflow(newWorkflow);
+          if (!created?.name) continue;
+          newWorkflow.name = created.name;
         } catch (e) {
           console.error("batchCreateFlows error", e);
+          continue;
         }
       }
+      newWorkflows.push(newWorkflow);
     }
     try {
       await indexdb.workflows.bulkAdd(newWorkflows);

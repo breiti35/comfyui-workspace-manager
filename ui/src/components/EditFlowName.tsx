@@ -60,9 +60,13 @@ export default function EditFlowName({
           "The name is duplicated, please modify it and submit again.",
         );
       } else {
-        await workflowsTable?.updateName(curFlowID, {
+        const renamed = await workflowsTable?.updateName(curFlowID, {
           name: trimEditName,
         });
+        if (!renamed) {
+          setSubmitError("The file could not be renamed.");
+          return;
+        }
         updateFlowName(trimEditName);
         onCloseModal();
       }

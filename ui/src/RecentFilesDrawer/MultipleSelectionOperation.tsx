@@ -25,7 +25,13 @@ export default function MultipleSelectionOperation(props: Props) {
   } = props;
 
   const batchExport = async () => {
-    const selectedList = (await workflowsTable?.batchQuery(selectedKeys)) ?? [];
+    const rows = (await workflowsTable?.batchQuery(selectedKeys)) ?? [];
+    // get() reads the file - the rows may hold an older json.
+    const selectedList = await Promise.all(
+      rows
+        .filter((row) => row != null)
+        .map(async (row) => (await workflowsTable?.get(row.id)) ?? row),
+    );
     downloadWorkflowsZip(selectedList);
   };
 

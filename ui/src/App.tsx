@@ -21,7 +21,11 @@ import { Workflow, WorkflowVersion } from "./types/dbTypes";
 import { useDialog } from "./components/AlertDialogProvider";
 import LibraryHost from "./library/LibraryHost";
 import { IconExternalLink } from "@tabler/icons-react";
-import { DRAWER_Z_INDEX, UPGRADE_TO_2WAY_SYNC_KEY } from "./const";
+import {
+  COMFYSPACE_TRACKING_FIELD_NAME,
+  DRAWER_Z_INDEX,
+  UPGRADE_TO_2WAY_SYNC_KEY,
+} from "./const";
 import { WorkspaceRoute } from "./types/types";
 import {
   currentRoute,
@@ -376,7 +380,19 @@ export default function App() {
     // default graph could overwrite the file's graph, and with unsaved changes
     // the file's graph ended up in the OLD workflow.
     const openFile = async () => {
+      const target = workflowsTable?.curWorkflow;
       await app.handleFile(fileObj);
+      if (target) {
+        // The file carries the id of the workflow it was made with (or none),
+        // which would detach the canvas from `target`.
+        app.graph.extra ??= {};
+        app.graph.extra[COMFYSPACE_TRACKING_FIELD_NAME] = { id: target.id };
+        if (workflowsTable?.curWorkflow?.id !== target.id) {
+          setCurFlowIDAndName(target);
+        }
+        if (overwriteCurrent) setIsDirty(true);
+        else await saveCurWorkflow(true);
+      }
       resetRoutes();
     };
     if (!overwriteCurrent) {

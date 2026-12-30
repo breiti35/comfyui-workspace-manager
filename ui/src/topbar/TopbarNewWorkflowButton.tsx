@@ -55,7 +55,16 @@ export default function TopbarNewWorkflowButton() {
       json: JSON.stringify(graph),
       name: workflowName,
     });
-    flow && setCurFlowIDAndName(flow);
+    if (flow) {
+      // Also on the live graph: serialize() returned a copy, so after F5 the
+      // canvas had no id and saving created a duplicate.
+      app.graph.extra ??= {};
+      app.graph.extra[COMFYSPACE_TRACKING_FIELD_NAME] = {
+        ...app.graph.extra[COMFYSPACE_TRACKING_FIELD_NAME],
+        id,
+      };
+      setCurFlowIDAndName(flow);
+    }
     onClose();
   };
   if (curFlowID) {

@@ -89,6 +89,7 @@ export namespace TwowaySyncAPI {
   export async function saveWorkflow(workflow: Workflow) {
     const json = workflow.json;
     const flow = JSON.parse(json);
+    flow.extra ??= {};
     if (flow.extra[COMFYSPACE_TRACKING_FIELD_NAME] == null) {
       flow.extra[COMFYSPACE_TRACKING_FIELD_NAME] = {};
     }
@@ -98,17 +99,25 @@ export namespace TwowaySyncAPI {
     flow.extra[COMFYSPACE_TRACKING_FIELD_NAME].coverMediaPath =
       workflow.coverMediaPath;
 
-    const response = await fetchApi("/workspace/file/save", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        path: getWorkflowRelPath(workflow),
-        json: JSON.stringify(flow),
-      }),
-    });
-    const result = await response.json();
+    let result: any;
+    try {
+      const response = await fetchApi("/workspace/file/save", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          path: getWorkflowRelPath(workflow),
+          json: JSON.stringify(flow),
+        }),
+      });
+      // A proxy answers with an HTML page while the pod is unreachable.
+      result = await response
+        .json()
+        .catch(() => ({ error: `HTTP ${response.status}` }));
+    } catch (e) {
+      result = { error: String(e) };
+    }
     if (result.error) {
       console.error("Error saving file:", result.error);
       alert(`"Error saving file: ${result.error}
