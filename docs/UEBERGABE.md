@@ -4,7 +4,7 @@
 
 **Oberfläche vereinfachen: alle 7 Schritte fertig**, Plan und Befunde in
 `docs/superpowers/plans/2026-12-31-ui-vereinfachung.md`. Lokal committet, noch nicht gepusht, keine neue Version.
-**Nächster Schritt:** Release (Version in `__init__.py` und `pyproject.toml`), nach Freigabe durch den User.
+**Nächster Schritt:** Release (Version in `__init__.py` hochziehen), nach Freigabe durch den User.
 
 | Fertig | Wo |
 |---|---|
