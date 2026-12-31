@@ -4,10 +4,10 @@ export type WorkspaceRoute =
   | "gallery"
   | "versionHistory"
   | "saveAsModal"
+  | "renameModal"
   | "modelList"
   | "spotlightSearch"
   | "installModels"
-  | "share"
   | "promptLibrary"
   | "downloads"
   | "settings";

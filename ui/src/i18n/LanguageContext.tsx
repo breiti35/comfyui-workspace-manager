@@ -7,6 +7,7 @@ import {
 } from "react";
 import { userSettingsTable } from "../db-tables/WorkspaceDB";
 import { Lang, translations, TransKey } from "./translations";
+import { browserLang, setCurrentLang } from "./currentLang";
 
 interface LanguageCtx {
   lang: Lang;
@@ -14,7 +15,7 @@ interface LanguageCtx {
 }
 
 const LanguageContext = createContext<LanguageCtx>({
-  lang: "en",
+  lang: browserLang(),
   t: (key) => translations.en[key] ?? key,
 });
 
@@ -22,13 +23,17 @@ const LanguageContext = createContext<LanguageCtx>({
 // `language` setting on mount and re-reads whenever a `language` event fires
 // (dispatched by the settings toggle), so translated surfaces switch live.
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>("en");
+  const [lang, setLang] = useState<Lang>(browserLang);
 
   useEffect(() => {
     const read = () =>
       userSettingsTable
         ?.getSetting("language")
-        .then((l) => setLang(l === "de" ? "de" : "en"));
+        .then((l) => {
+          const next = l === "de" || l === "en" ? l : browserLang();
+          setCurrentLang(next);
+          setLang(next);
+        });
     read();
     window.addEventListener("language", read);
     return () => window.removeEventListener("language", read);

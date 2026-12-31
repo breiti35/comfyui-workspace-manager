@@ -1,3 +1,4 @@
+import { tr } from "./i18n/currentLang";
 import type { Table } from "./db-tables/WorkspaceDB";
 import type { ModelsListRespItem } from "./model-manager/types";
 import { api } from "./utils/comfyapp";
@@ -59,7 +60,7 @@ export async function updateFile(file_path: string, jsonData: string) {
     const result = await response.text();
     return result;
   } catch (error) {
-    alert("Error saving workflow .json file: " + error);
+    alert(`${tr("error.saveFile")}: ${error}`);
     console.error("Error saving workspace:", error);
   }
 }
@@ -124,7 +125,7 @@ export async function fetchMyWorkflowsDir() {
     os: "win32" | "darwin" | "linux";
   };
   if (res.error) {
-    alert(`Failed to fetch my workflows path: ${res.error}`);
+    alert(`${tr("error.workflowsDir")}: ${res.error}`);
   }
   return res;
 }

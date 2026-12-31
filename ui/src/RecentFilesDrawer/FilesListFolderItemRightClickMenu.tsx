@@ -1,7 +1,7 @@
 import { Box, Menu, MenuList, MenuItem } from "@chakra-ui/react";
 import { MouseEvent, useContext, useState } from "react";
-import { RecentFilesContext } from "../WorkspaceContext";
-import { workflowsTable, foldersTable } from "../db-tables/WorkspaceDB";
+import { RecentFilesContext, WorkspaceContext } from "../WorkspaceContext";
+import { foldersTable } from "../db-tables/WorkspaceDB";
 import EditFolderNameModal from "../components/EditFolderName";
 import {
   IconFolderPlus,
@@ -11,7 +11,6 @@ import {
 } from "@tabler/icons-react";
 import { EFlowOperationType, Folder } from "../types/dbTypes";
 import ImportFlowsFileInput from "./ImportFlowsFileInput";
-import { defaultGraph } from "../defaultGraph";
 import { useDialog } from "../components/AlertDialogProvider";
 import { getFileCountInFolder } from "../db-tables/DiskFileUtils";
 import { useT } from "../i18n/LanguageContext";
@@ -31,6 +30,7 @@ export default function FilesListFolderItemRightClickMenu({
   const { t } = useT();
   const [isRenameOpen, setIsRenameOpen] = useState(false);
   const { onRefreshFilesList } = useContext(RecentFilesContext);
+  const { loadNewWorkflow } = useContext(WorkspaceContext);
   const { showDialog } = useDialog();
 
   const onClickNewFolder = async (e: MouseEvent<HTMLButtonElement>) => {
@@ -43,11 +43,8 @@ export default function FilesListFolderItemRightClickMenu({
   };
   const onClickNewFile = async (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    await workflowsTable?.createFlow({
-      json: JSON.stringify(defaultGraph),
-      parentFolderID: folder.id,
-    });
-    onRefreshFilesList && onRefreshFilesList();
+    onClose();
+    loadNewWorkflow({ parentFolderID: folder.id });
   };
 
   const openDeleteConfirm = async (e: MouseEvent<HTMLButtonElement>) => {
@@ -113,7 +110,7 @@ export default function FilesListFolderItemRightClickMenu({
               {t("drawer.newFolder")}
             </MenuItem>
             <MenuItem onClick={onClickNewFile} icon={<IconPlus size={19} />}>
-              {t("drawer.newFile")}
+              {t("drawer.newWorkflow")}
             </MenuItem>
             <ImportFlowsFileInput
               parentFolderID={folder.id}

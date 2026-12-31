@@ -61,14 +61,12 @@ export default function CompactView({
   onOpenInLibrary,
   errorLabel,
   workflowsReady,
-  onClickNewFlow,
   onClose,
 }: {
   onOpenInLibrary: OpenInLibrary;
   errorLabel: string;
   /** workflow DB loaded - the workflows area needs it */
   workflowsReady: boolean;
-  onClickNewFlow: () => void;
   onClose: () => void;
 }) {
   const { t } = useT();
@@ -131,7 +129,7 @@ export default function CompactView({
             {active === "models" && <ModelsView />}
             {active === "prompts" && <PromptsView />}
             {active === "workflows" && workflowsReady && (
-              <WorkflowsSection onClickNewFlow={onClickNewFlow} />
+              <WorkflowsSection />
             )}
             {active === "gallery" && <GalleryModal onclose={onClose} />}
             {active === "downloads" && <DownloadsView />}

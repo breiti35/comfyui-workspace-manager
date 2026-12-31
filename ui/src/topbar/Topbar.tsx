@@ -10,7 +10,6 @@ import {
   IconSettings,
   IconLock,
 } from "@tabler/icons-react";
-import DropdownTitle from "../components/DropdownTitle";
 import {
   Suspense,
   lazy,
@@ -24,9 +23,10 @@ import { WorkspaceContext } from "../WorkspaceContext";
 import { PanelPosition } from "../types/dbTypes";
 import "./Topbar.css";
 import { app } from "../utils/comfyapp";
-import VersionNameTopbar from "./VersionNameTopbar";
+import FileMenu from "./FileMenu";
+import WorkflowDialogs from "./WorkflowDialogs";
+import { BAR_BTN } from "./barButton";
 import { userSettingsTable, workflowsTable } from "../db-tables/WorkspaceDB";
-import TopbarNewWorkflowButton from "./TopbarNewWorkflowButton";
 import { useT } from "../i18n/LanguageContext";
 import { isLibrarySection } from "../library/libraryContext";
 import {
@@ -42,26 +42,12 @@ const SpotlightSearch = lazy(() => import("../components/SpotlightSearch"));
 
 interface Props {
   curFlowName: string | null;
-  setCurFlowName: (newName: string) => void;
 }
-// Matches the buttons of ComfyUI's own action bar next to it (32px, 6px radius,
-// theme text colour, subtle hover) so the bar reads as one piece.
-const BAR_BTN = {
-  variant: "ghost",
-  height: "32px",
-  minWidth: "32px",
-  borderRadius: "6px",
-  color: "var(--fg-color, #fff)",
-  _hover: { bg: "rgba(128,128,128,0.22)" },
-  _focus: { boxShadow: "none" },
-  _focusVisible: { boxShadow: "0 0 0 2px #c77a12" },
-} as const;
-
-export function Topbar({ curFlowName, setCurFlowName }: Props) {
+export function Topbar({ curFlowName }: Props) {
   const { t } = useT();
   const {
     isDirty,
-    saveCurWorkflow,
+    requestSave,
     openRoute,
     resetRoutes,
     curFlowID,
@@ -146,6 +132,12 @@ export function Topbar({ curFlowName, setCurFlowName }: Props) {
       updatePanelPosition(res, false);
     });
   }, []);
+  // A longer name must not push the floating bar off the screen.
+  useEffect(() => {
+    if (!positionStyle) return;
+    const id = requestAnimationFrame(() => updatePanelPosition());
+    return () => cancelAnimationFrame(id);
+  }, [curFlowName]);
   if (!positionStyle) {
     return null;
   }
@@ -153,51 +145,44 @@ export function Topbar({ curFlowName, setCurFlowName }: Props) {
     <>
         {/* Group 1: the current workflow */}
         <HStack gap={1} role="group" aria-label={t("library.workflowGroup")}>
-          <TopbarNewWorkflowButton />
-          <EditFlowName
-            isDirty={isDirty}
-            displayName={curFlowName ?? ""}
-            updateFlowName={(newName) => {
-              setCurFlowName(newName);
-              requestAnimationFrame(() => {
-                updatePanelPosition();
-              });
-            }}
-          />
+          {/* always here, with or without a workflow, changed or not */}
+          <Tooltip
+            label={
+              <>
+                {t("topbar.saveWorkflowTooltip")}
+                {curFlowID && !isDirty && ` (${t("topbar.noChanges")})`}
+              </>
+            }
+          >
+            <IconButton
+              onClick={requestSave}
+              icon={<IconDeviceFloppy size={18} />}
+              {...BAR_BTN}
+              bg={curFlowID && isDirty ? "rgba(199,122,18,0.4)" : undefined}
+              aria-label={t("topbar.saveWorkflowTooltip")}
+            />
+          </Tooltip>
+          <EditFlowName displayName={curFlowName ?? ""} />
           {workflowsTable?.curWorkflow?.saveLock && (
             <Tooltip label={t("topbar.workflowLockedTooltip")}>
               <IconLock size={18} color="var(--fg-color, #fff)" />
             </Tooltip>
           )}
-          {curFlowID && isDirty && (
-            <Tooltip label={t("topbar.saveWorkflowTooltip")}>
-              <IconButton
-                onClick={() => saveCurWorkflow()}
-                icon={<IconDeviceFloppy size={18} />}
-                {...BAR_BTN}
-                aria-label={t("topbar.saveWorkspaceAria")}
-                variant={"ghost"}
-              />
-            </Tooltip>
-          )}
-          <VersionNameTopbar />
           <AppIsDirtyEventListener />
+          <FileMenu />
           {curFlowID && (
-            <HStack gap={"4px"}>
-              <DropdownTitle />
-              <Tooltip label={t("library.galleryOfWorkflow")}>
-                <Button
-                  onClick={() => openRoute("gallery")}
-                  leftIcon={<IconPhoto size={18} />}
-                  {...BAR_BTN}
-                  aria-label={t("topbar.openGalleryAria")}
-                  px={3}
-                  fontWeight={500}
-                >
-                  {t("library.nav.gallery")}
-                </Button>
-              </Tooltip>
-            </HStack>
+            <Tooltip label={t("library.galleryOfWorkflow")}>
+              <Button
+                onClick={() => openRoute("gallery")}
+                leftIcon={<IconPhoto size={18} />}
+                {...BAR_BTN}
+                aria-label={t("topbar.openGalleryAria")}
+                px={3}
+                fontWeight={500}
+              >
+                {t("library.nav.gallery")}
+              </Button>
+            </Tooltip>
           )}
         </HStack>
         <div
@@ -261,6 +246,7 @@ export function Topbar({ curFlowName, setCurFlowName }: Props) {
           )}
         </HStack>
         {route === "spotlightSearch" && <SpotlightSearch />}
+        <WorkflowDialogs />
     </>
   );
   if (host) {

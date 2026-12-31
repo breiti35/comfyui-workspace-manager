@@ -1,21 +1,10 @@
-import {
-  Button,
-  Modal,
-  ModalOverlay,
-  ModalContent,
-  ModalHeader,
-  ModalCloseButton,
-  ModalBody,
-  ModalFooter,
-  FormControl,
-  FormLabel,
-  FormErrorMessage,
-  Input,
-} from "@chakra-ui/react";
-import { useContext, ChangeEvent, useState } from "react";
+import { useContext } from "react";
 import { foldersTable } from "../db-tables/WorkspaceDB";
 import { RecentFilesContext } from "../WorkspaceContext";
-import { Folder } from "../types/dbTypes";
+import type { Folder } from "../types/dbTypes";
+import { useT } from "../i18n/LanguageContext";
+import type { TransKey } from "../i18n/translations";
+import NameDialog from "./NameDialog";
 
 type Props = {
   folder: Folder;
@@ -23,68 +12,28 @@ type Props = {
 };
 
 export default function EditFolderNameModal({ folder, onclose }: Props) {
-  // const { curFlowID } = useContext(WorkspaceContext);
-  const [editName, setEditName] = useState(folder.name);
-  const [submitError, setSubmitError] = useState("");
+  const { t } = useT();
   const { onRefreshFilesList } = useContext(RecentFilesContext);
-  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    setEditName(event.target.value);
-    submitError && setSubmitError("");
-  };
 
-  const onSubmit = async () => {
-    const trimEditName = editName.trim();
-    setEditName(trimEditName);
-    if (trimEditName === folder.name) return onclose();
-    const uniqName = await foldersTable?.generateUniqueName(
-      trimEditName,
+  const rename = async (name: string): Promise<TransKey | null> => {
+    if (name === folder.name) return null;
+    const free = await foldersTable?.generateUniqueName(
+      name,
       folder.parentFolderID ?? "",
     );
-    if (uniqName !== trimEditName) {
-      setSubmitError(
-        "The name is duplicated, please modify it and submit again.",
-      );
-    } else {
-      await foldersTable?.update(folder.id, {
-        name: trimEditName,
-      });
-      onRefreshFilesList && onRefreshFilesList();
-      onclose();
-    }
+    if (free !== name) return "app.name.taken";
+    await foldersTable?.update(folder.id, { name });
+    onRefreshFilesList?.();
+    return null;
   };
 
   return (
-    <Modal isOpen={true} onClose={onclose}>
-      <ModalOverlay />
-      <ModalContent>
-        <ModalHeader>Edit folder name</ModalHeader>
-        <ModalCloseButton />
-        <ModalBody>
-          <FormControl isInvalid={!!submitError}>
-            <FormLabel>Folder name</FormLabel>
-            <Input
-              value={editName}
-              onChange={handleChange}
-              autoFocus
-              onKeyUp={(e) => {
-                e.code === "Enter" && !submitError && editName && onSubmit();
-              }}
-            />
-            {submitError && <FormErrorMessage>{submitError}</FormErrorMessage>}
-          </FormControl>
-        </ModalBody>
-        <ModalFooter>
-          <Button
-            colorScheme="blue"
-            mr={3}
-            onClick={onSubmit}
-            isDisabled={!editName || !!submitError}
-          >
-            Save
-          </Button>
-          <Button onClick={onclose}>Cancel</Button>
-        </ModalFooter>
-      </ModalContent>
-    </Modal>
+    <NameDialog
+      title={t("folder.renameTitle")}
+      label={t("folder.nameLabel")}
+      initialName={folder.name}
+      onSubmit={rename}
+      onClose={onclose}
+    />
   );
 }

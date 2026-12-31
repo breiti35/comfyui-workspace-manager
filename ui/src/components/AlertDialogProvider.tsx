@@ -31,6 +31,8 @@ interface DialogContextType {
     options?: {
       hideCloseIcon?: boolean;
       closeOnOverlayClick?: boolean;
+      /** closed without pressing one of the buttons */
+      onDismiss?: () => void;
     },
   ) => void;
 }
@@ -53,6 +55,7 @@ export const AlertDialogProvider: React.FC<{ children: ReactNode }> = ({
   const [buttons, setButtons] = useState<(DialogButton | null)[]>([]);
   const [hideCloseIcon, setHideCloseIcon] = useState(false);
   const [closeOnOverlayClick, setCloseOnOverlayClick] = useState(true);
+  const onDismiss = React.useRef<(() => void) | undefined>();
   const cancelRef = React.useRef<HTMLButtonElement>(null);
 
   const showDialog: DialogContextType["showDialog"] = useCallback(
@@ -60,6 +63,8 @@ export const AlertDialogProvider: React.FC<{ children: ReactNode }> = ({
       setMessage(message);
       setButtons(buttons ?? []);
       setIsOpen(true);
+      onDismiss.current?.(); // replaced by this dialog
+      onDismiss.current = options?.onDismiss;
       setHideCloseIcon(options?.hideCloseIcon ?? false);
       setCloseOnOverlayClick(options?.closeOnOverlayClick ?? true);
     },
@@ -68,6 +73,8 @@ export const AlertDialogProvider: React.FC<{ children: ReactNode }> = ({
 
   const handleClose = useCallback(() => {
     setIsOpen(false);
+    onDismiss.current?.();
+    onDismiss.current = undefined;
   }, []);
 
   return (
@@ -101,8 +108,10 @@ export const AlertDialogProvider: React.FC<{ children: ReactNode }> = ({
                         <Button
                           colorScheme={button.colorScheme ?? "gray"}
                           onClick={() => {
-                            button.onClick();
+                            // Close first: the action may open the next dialog.
+                            onDismiss.current = undefined;
                             handleClose();
+                            button.onClick();
                           }}
                           iconSpacing={1}
                           leftIcon={button.icon}

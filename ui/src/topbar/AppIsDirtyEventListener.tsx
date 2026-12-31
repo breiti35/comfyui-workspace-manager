@@ -9,26 +9,35 @@ import {
   SHORTCUT_TRIGGER_EVENT,
 } from "../const";
 import { app } from "../utils/comfyapp";
-import { sameWorkflow } from "../utils/sameWorkflow";
+import { hasUnsavedChanges } from "../utils/unsavedChanges";
+
+const EDIT_EVENTS = ["pointerup", "keyup", "drop"] as const;
+
+const isTextField = (el: EventTarget | undefined) =>
+  el instanceof HTMLElement &&
+  (el.matches("input, textarea, select") || el.isContentEditable);
 
 export default function AppIsDirtyEventListener() {
   const {
-    isDirty,
     setIsDirty,
     openRoute,
-    saveCurWorkflow,
+    requestSave,
     setCurFlowIDAndName,
   } = useContext(WorkspaceContext);
-  const isDirtRef = useRef(isDirty);
-
-  useEffect(() => {
-    isDirtRef.current = isDirty;
-  }, [isDirty]);
+  // The listeners below are registered once; always call the current one.
+  const requestSaveRef = useRef(requestSave);
+  requestSaveRef.current = requestSave;
 
   useEffect(() => {
     const keydownListener = (event: KeyboardEvent) => {
       if (document.visibilityState === "hidden") return;
-      const matchResult = matchShortcut(event);
+      // "Shift+S" while typing is a capital S, not a shortcut.
+      const typing =
+        isTextField(event.composedPath()[0]) &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        !event.metaKey;
+      const matchResult = !typing && matchShortcut(event);
       if (matchResult) {
         if (matchResult === EShortcutKeys.openSpotlightSearch) {
           event.preventDefault();
@@ -42,7 +51,7 @@ export default function AppIsDirtyEventListener() {
         );
         switch (matchResult) {
           case EShortcutKeys.SAVE:
-            saveCurWorkflow();
+            requestSaveRef.current();
             break;
           case EShortcutKeys.SAVE_AS:
             openRoute("saveAsModal");
@@ -51,12 +60,6 @@ export default function AppIsDirtyEventListener() {
             openRoute("spotlightSearch");
             break;
         }
-      } else if (
-        // @ts-expect-error
-        event.target?.matches("input, textarea") &&
-        Object.keys(app.canvas.selected_nodes ?? {}).length
-      ) {
-        debounceOnIsDirty();
       }
     };
 
@@ -72,13 +75,7 @@ export default function AppIsDirtyEventListener() {
         const flow = await workflowsTable?.get(id);
         flow && setCurFlowIDAndName(flow);
 
-        if (
-          !flow?.saveLock &&
-          flow &&
-          !sameWorkflow(flow.json, app.graph.serialize())
-        ) {
-          setIsDirty(true);
-        }
+        flow && setIsDirty(hasUnsavedChanges(flow, app.graph.serialize()));
       }
     };
 
@@ -94,34 +91,24 @@ export default function AppIsDirtyEventListener() {
       }, 500);
     };
 
-    const clickListener = () => {
-      if (!Object.keys(app.canvas.selected_nodes ?? {}).length) return;
-      if (
-        app.canvas.node_over != null ||
-        app.canvas.node_capturing_input != null ||
-        app.canvas.node_widget != null
-      ) {
-        debounceOnIsDirty();
-      }
-    };
-    document.addEventListener("click", clickListener);
+    // Every edit ends with one of these (delete key, undo, menu, dragging a
+    // model in ...). Capture: the canvas keeps some of them to itself.
+    const onEdit = () => debounceOnIsDirty();
+    EDIT_EVENTS.forEach((e) => window.addEventListener(e, onEdit, true));
     document.addEventListener("keydown", keydownListener);
 
     restoreCurWorkflow();
     return () => {
       document.removeEventListener("keydown", keydownListener);
-      document.removeEventListener("click", clickListener);
+      EDIT_EVENTS.forEach((e) => window.removeEventListener(e, onEdit, true));
     };
   }, []);
 
-  const onIsDirty = async () => {
-    if (workflowsTable?.curWorkflow?.saveLock || isDirtRef.current) return;
-    if (sameWorkflow(workflowsTable?.curWorkflow?.json, app.graph.serialize())) {
-      return;
-    }
-    setIsDirty(true);
+  const onIsDirty = () => {
+    const cur = workflowsTable?.curWorkflow;
+    if (cur) setIsDirty(hasUnsavedChanges(cur, app.graph.serialize()));
   };
-  const [debounceOnIsDirty, _] = useDebounceFn(onIsDirty, 900);
+  const [debounceOnIsDirty] = useDebounceFn(onIsDirty, 900);
 
   return null;
 }

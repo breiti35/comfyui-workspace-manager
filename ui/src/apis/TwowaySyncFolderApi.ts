@@ -1,3 +1,4 @@
+import { tr } from "../i18n/currentLang";
 import { fetchApi } from "../Api";
 import type { Folder } from "../types/dbTypes";
 import { sanitizeRelPath } from "../utils/OsPathUtils";
@@ -40,7 +41,7 @@ export namespace TwowayFolderSyncAPI {
     });
     const result = await resp.json();
     if (result.error) {
-      alert("Failed to move folder: " + result.error);
+      alert(`${tr("error.moveFile")}: ${result.error}`);
     }
     return;
   }
@@ -103,7 +104,7 @@ export namespace TwowayFolderSyncAPI {
       });
       const result = await response.json();
       if (result.error) {
-        alert("Failed to rename folder: " + result.error);
+        alert(`${tr("error.renameFile")}: ${result.error}`);
       }
     } catch (error) {
       console.error("Error renaming file:", error);

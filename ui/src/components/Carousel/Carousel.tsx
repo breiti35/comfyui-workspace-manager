@@ -1,6 +1,7 @@
 import React from "react";
 import { Flex, IconButton, Image } from "@chakra-ui/react";
 import { isImageFormat } from "../../utils.ts";
+import { useT } from "../../i18n/LanguageContext";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react";
 
 type Media = {
@@ -19,6 +20,7 @@ const Carousel: React.FC<CarouselProps> = ({
   media,
   currentNum,
 }) => {
+  const { t } = useT();
   const paginate = (newDirection: number) => {
     const cur = (currentNum + newDirection + media.length) % media.length;
     if (setMediaAct) {
@@ -94,7 +96,7 @@ const Carousel: React.FC<CarouselProps> = ({
         size={"sm"}
         color={"white"}
         bgColor="whiteAlpha.400"
-        aria-label="Previous image"
+        aria-label={t("common.prevImage")}
         icon={<IconChevronLeft />}
         onClick={() => paginate(-1)}
         position="absolute"
@@ -105,7 +107,7 @@ const Carousel: React.FC<CarouselProps> = ({
         size={"sm"}
         color={"white"}
         bgColor="whiteAlpha.400"
-        aria-label="Next image"
+        aria-label={t("common.nextImage")}
         icon={<IconChevronRight />}
         onClick={() => paginate(1)}
         position="absolute"

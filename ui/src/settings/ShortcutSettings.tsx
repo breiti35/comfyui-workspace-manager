@@ -11,9 +11,10 @@ import { userSettingsTable } from "../db-tables/WorkspaceDB";
 import { EShortcutKeys } from "../types/dbTypes";
 import { useT } from "../i18n/LanguageContext";
 import type { TransKey } from "../i18n/translations";
+import { formatShortcut } from "../utils/formatShortcut";
 
 export function ShortcutSettings() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const toast = useToast();
   const configList = useRef<Array<{ titleKey: TransKey; key: EShortcutKeys }>>([
     {
@@ -56,9 +57,10 @@ export function ShortcutSettings() {
 
       if (Object.values(dopyShortcuts).includes(newShortcut)) {
         toast({
-          title: "Shortcut key conflict",
-          description: `The shortcut key 「${newShortcut}」 is already used, please
-          modify it.`,
+          title: t("shortcuts.conflict"),
+          description: t("shortcuts.conflictText").replace("{key}", () =>
+            formatShortcut(newShortcut, lang),
+          ),
           status: "info",
           duration: 3000,
           position: "top",
@@ -89,7 +91,9 @@ export function ShortcutSettings() {
 
   return (
     <Stack>
-      <Text>{t("shortcuts.header")}</Text>
+      <Text fontSize="xs" color="gray.500">
+        {t("shortcuts.header")}
+      </Text>
       {configList.current.map((config) => (
         <HStack key={config.key}>
           <Text fontSize="sm" w={170}>
@@ -102,7 +106,7 @@ export function ShortcutSettings() {
             isOpen={focusedKey === config.key}
           >
             <Input
-              value={shortcut[config.key]}
+              value={formatShortcut(shortcut[config.key], lang)}
               onKeyDown={(e) => {
                 handleKeyDown(e, config.key);
               }}

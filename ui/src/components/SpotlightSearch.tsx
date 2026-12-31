@@ -25,10 +25,12 @@ import { WorkspaceContext } from "../WorkspaceContext";
 import { userSettingsTable, workflowsTable } from "../db-tables/WorkspaceDB";
 import useDebounceFn from "../customHooks/useDebounceFn";
 import { useStateRef } from "../customHooks/useStateRef";
+import { useT } from "../i18n/LanguageContext";
 import { ESortTypes } from "../RecentFilesDrawer/types";
 
 export default function SpotlightSearch() {
   const { colorMode } = useColorMode();
+  const { t } = useT();
   const { loadWorkflowID, closeRoute } = useContext(WorkspaceContext);
   const [allFileList, setAllFileList] = useState<RecentlyOpenedFile[]>([]);
   const [searchKey, setSearchKey, searchKeyRef] = useStateRef("");
@@ -92,7 +94,7 @@ export default function SpotlightSearch() {
     if (loading) return null;
 
     if (searchKey && renderDataSource.length === 0) {
-      return <Text ml={2}>No matching results</Text>;
+      return <Text ml={2}>{t("search.noMatches")}</Text>;
     }
 
     return (
@@ -123,7 +125,7 @@ export default function SpotlightSearch() {
                 ml={2}
                 fontSize={"sm"}
               >
-                Updated: {formatTimestamp(result.updateTime)}
+                {t("search.changed")} {formatTimestamp(result.updateTime)}
               </Text>
             )}
           </Button>

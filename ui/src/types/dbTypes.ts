@@ -102,7 +102,6 @@ export type UserSettings = {
   autoSave?: boolean;
   autoSaveDuration?: number; //every X seconds to save
   twoWaySync?: boolean;
-  foldersOnTop?: boolean;
   showNsfwModelThumbnail?: boolean;
   /**
    * When true, model search/hash-lookup/page-links use civitai.red (which

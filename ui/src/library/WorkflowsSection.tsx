@@ -29,9 +29,9 @@ import { Folder, Tag, Workflow } from "../types/dbTypes";
 import { formatTimestamp, insertWorkflowToCanvas, sortFileItem } from "../utils";
 import { app } from "../utils/comfyapp";
 import { openWorkflowsFolder } from "../Api";
+import { formatShortcut } from "../utils/formatShortcut";
 import MediaPreview from "../components/MediaPreview";
 import { LibSearch, ViewToggle, type ModelsView } from "../model-manager/components/LibToolbarParts";
-import RecentFilesDrawerMenu from "../RecentFilesDrawer/RecentFilesDrawerMenu";
 import ImportFlowsFileInput from "../RecentFilesDrawer/ImportFlowsFileInput";
 import MultipleSelectionOperation from "../RecentFilesDrawer/MultipleSelectionOperation";
 import WorkflowListItemActionButtons from "../RecentFilesDrawer/WorkflowListItemActionButtons";
@@ -170,13 +170,10 @@ function WorkflowCard({
   );
 }
 
-export default function WorkflowsSection({
-  onClickNewFlow,
-}: {
-  onClickNewFlow: () => void;
-}) {
-  const { t } = useT();
-  const { loadWorkflowID, curFlowID, openRoute } = useContext(WorkspaceContext);
+export default function WorkflowsSection() {
+  const { t, lang } = useT();
+  const { loadWorkflowID, loadNewWorkflow, curFlowID, openRoute } =
+    useContext(WorkspaceContext);
   const [flows, setFlows] = useState<Workflow[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
@@ -201,7 +198,7 @@ export default function WorkflowsSection({
   const draggingId = useRef<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-  const [shortcut, setShortcut] = useState("Ctrl+P");
+  const [shortcut, setShortcut] = useState("Control+P");
 
   const refresh = useCallback(async () => {
     const [f, fo, tg] = await Promise.all([
@@ -421,8 +418,7 @@ export default function WorkflowsSection({
                   onClick={() => openWorkflowsFolder()}
                 />
               </Tooltip>
-              <RecentFilesDrawerMenu />
-              <button type="button" className="lib-btn primary" onClick={onClickNewFlow}>
+              <button type="button" className="lib-btn primary" onClick={() => loadNewWorkflow({ parentFolderID: selectedFolder?.id })}>
                 <IconPlus size={16} />
                 {t("drawer.newWorkflow")}
               </button>
@@ -443,7 +439,7 @@ export default function WorkflowsSection({
           >
             <IconSearch size={14} />
             {t("drawer.quickSearch")}
-            <kbd className="lib-kbd">{shortcut}</kbd>
+            <kbd className="lib-kbd">{formatShortcut(shortcut, lang)}</kbd>
           </button>
           <select
             className="lib-input"

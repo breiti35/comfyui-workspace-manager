@@ -6,24 +6,20 @@ import {
   MenuItem,
   MenuList,
   Tooltip,
-  useToast,
 } from "@chakra-ui/react";
 import {
   IconCopy,
   IconDotsVertical,
   IconExternalLink,
-  IconLink,
   IconLock,
   IconLockOpen,
+  IconPencil,
   IconUpload,
 } from "@tabler/icons-react";
 import { Workflow } from "../types/dbTypes";
-import {
-  mediaTable,
-  userSettingsTable,
-  workflowsTable,
-} from "../db-tables/WorkspaceDB";
-import { WorkspaceContext } from "../WorkspaceContext";
+import { mediaTable, workflowsTable } from "../db-tables/WorkspaceDB";
+import { RecentFilesContext, WorkspaceContext } from "../WorkspaceContext";
+import NameDialog from "../components/NameDialog";
 import { openWorkflowInNewTab } from "../utils";
 import { fetchApi } from "../Api";
 import { useT } from "../i18n/LanguageContext";
@@ -34,24 +30,18 @@ type Props = {
 export default function MoreActionMenu({ workflow }: Props) {
   const { t } = useT();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const toast = useToast();
-  const { onDuplicateWorkflow } = useContext(WorkspaceContext);
+  const { onDuplicateWorkflow, renameWorkflow, setWorkflowLock } =
+    useContext(WorkspaceContext);
+  const { onRefreshFilesList } = useContext(RecentFilesContext);
+  const [isRenaming, setIsRenaming] = useState(false);
 
   const [isLocked, setIsLocked] = useState(workflow.saveLock ?? false);
 
   const onLockChange = async () => {
     const newLocked = !isLocked!;
+    if (!(await setWorkflowLock(workflow.id, newLocked))) return;
     setIsLocked(newLocked);
-    await workflowsTable?.updateMetaInfo(workflow.id, {
-      saveLock: newLocked,
-    });
-    toast({
-      title: newLocked
-        ? t("drawer.lockedSuccess")
-        : t("drawer.unlockedSuccess"),
-      status: "success",
-      duration: 2000,
-    });
+    onRefreshFilesList?.();
   };
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -100,6 +90,13 @@ export default function MoreActionMenu({ workflow }: Props) {
         />
         <MenuList zIndex={101}>
           <MenuItem
+            icon={<IconPencil />}
+            closeOnSelect
+            onClick={() => setIsRenaming(true)}
+          >
+            {t("drawer.rename")}
+          </MenuItem>
+          <MenuItem
             icon={<IconCopy />}
             onClick={() =>
               onDuplicateWorkflow && onDuplicateWorkflow(workflow.id)
@@ -138,6 +135,19 @@ export default function MoreActionMenu({ workflow }: Props) {
           </MenuItem>
         </MenuList>
       </Menu>
+      {isRenaming && (
+        <NameDialog
+          title={t("file.renameTitle")}
+          label={t("topbar.newWorkflow.nameLabel")}
+          initialName={workflow.name}
+          onSubmit={async (name) => {
+            const problem = await renameWorkflow(workflow, name);
+            if (!problem) onRefreshFilesList?.();
+            return problem;
+          }}
+          onClose={() => setIsRenaming(false)}
+        />
+      )}
       <input
         style={{ display: "none" }}
         ref={fileInputRef}

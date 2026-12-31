@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from "react";
-import type { LibrarySection } from "./libraryContext";
+import { isLibrarySection, type LibrarySection } from "./libraryContext";
 
 // Small module-level store shared by the topbar (open / dock buttons) and the
-// library host. Session state only; dock + width survive reloads through
+// library host. Dock, width and last section survive reloads through
 // localStorage (a per-viewer convenience, so every access is guarded).
 
 const DOCK_KEY = "workspaceManager.library.docked";
 const WIDTH_KEY = "workspaceManager.library.dockWidth";
+const SECTION_KEY = "workspaceManager.library.section";
 const SIDE_KEY = "workspaceManager.library.dockSide";
 /** ComfyUI's own icon rail on the left; a left dock sits next to it. */
 export const DOCK_LEFT_OFFSET = 60;
@@ -34,7 +35,9 @@ let dockWidth = Math.min(
   Math.max(DOCK_MIN_WIDTH, Number(readLS(WIDTH_KEY)) || 460),
 );
 let dockSide: "left" | "right" = readLS(SIDE_KEY) === "left" ? "left" : "right";
-let lastSection: LibrarySection = "modelList";
+const storedSection = readLS(SECTION_KEY) as LibrarySection | null;
+let lastSection: LibrarySection =
+  storedSection && isLibrarySection(storedSection) ? storedSection : "recentFlows";
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 const subscribe = (cb: () => void) => {
@@ -58,9 +61,12 @@ export function setLibraryDockWidth(w: number) {
   emit();
 }
 export function rememberLibrarySection(s: LibrarySection) {
+  // The gear leads there on purpose; "Library" should not.
+  if (s === "settings") return;
   lastSection = s;
+  writeLS(SECTION_KEY, s);
 }
-/** Section the "Library" button reopens (last one used this session). */
+/** Section the "Library" button reopens (last one used). */
 export function getLastLibrarySection(): LibrarySection {
   return lastSection;
 }

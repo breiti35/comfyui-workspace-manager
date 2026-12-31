@@ -8,15 +8,8 @@ import {
   IconButton,
   Stack,
   StackDivider,
-  Text,
-  Tabs,
-  TabList,
-  TabPanels,
-  Tab,
-  TabPanel,
-  useToast,
-  HStack,
   Tag,
+  Text,
 } from "@chakra-ui/react";
 import { IconX } from "@tabler/icons-react";
 import {
@@ -24,63 +17,57 @@ import {
   workflowsTable,
   workflowVersionsTable,
 } from "../db-tables/WorkspaceDB";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { WorkspaceContext } from "../WorkspaceContext";
-import { Changelog, WorkflowVersion } from "../types/dbTypes";
+import type { Changelog, WorkflowVersion } from "../types/dbTypes";
 import DeleteConfirm from "./DeleteConfirm";
 import { app } from "../utils/comfyapp";
+import { useT } from "../i18n/LanguageContext";
+import { sameWorkflow } from "../utils/sameWorkflow";
 
+const parseJson = (json: string) => {
+  try {
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+};
+
+/** One list: every saved state, plus named versions made by older releases. */
 export function VersionHistoryDrawer({ onClose }: { onClose: () => void }) {
-  const { isDirty, loadWorkflowID, curVersion } = useContext(WorkspaceContext);
-  const [active, setActive] = useState(0); // 0: version、1: changelog
-  const [selectedVersion, setSelectedVersion] = useState<string | null>(null);
-  const [changelogs, setChangelogs] = useState<Changelog[]>([]);
+  const { t } = useT();
+  const { loadEarlierState } = useContext(WorkspaceContext);
+  const [changelogs, setChangelogs] = useState<Changelog[]>();
   const [versions, setVersions] = useState<WorkflowVersion[]>([]);
   const curFlow = workflowsTable?.curWorkflow;
-  const loadChangeLogs = async (flowId: string) => {
-    const workflow = await workflowsTable?.get(flowId);
-    const changelogs = await changelogsTable?.listByWorkflowID(flowId);
-    setChangelogs(changelogs ?? []);
-    const selectedChangelog = changelogs?.filter(
-      (c) => c.json === workflow?.json,
+  // Newest first, so this is the state the file has now.
+  const currentID = useMemo(
+    () =>
+      changelogs?.find((c) => sameWorkflow(curFlow?.json, parseJson(c.json)))
+        ?.id,
+    [changelogs],
+  );
+
+  const load = async () => {
+    if (!curFlow) return;
+    setVersions(
+      (await workflowVersionsTable?.listByWorkflowID(curFlow.id)) ?? [],
     );
-    const selectedChangelogID = selectedChangelog?.[0]?.id;
-    selectedChangelogID && setSelectedVersion(selectedChangelogID);
+    setChangelogs((await changelogsTable?.listByWorkflowID(curFlow.id)) ?? []);
   };
-
-  const loadVersions = async () => {
-    const vers =
-      (await workflowVersionsTable?.listByWorkflowID(curFlow!.id)) ?? [];
-    setVersions(vers);
-  };
-
-  const onDelete = (id: string) => {
-    workflowVersionsTable?.delete(id).then(() => {
-      loadVersions();
-    });
-  };
-
   useEffect(() => {
-    switch (active) {
-      case 0:
-        loadVersions();
-        break;
-      case 1:
-        loadChangeLogs(curFlow!.id);
-        break;
-    }
-  }, [active]);
+    load();
+  }, []);
 
   useEffect(() => {
     app.canvasEl.addEventListener("click", onClose);
-    return () => {
-      app.canvasEl.removeEventListener("click", onClose);
-    };
-  }, [active]);
+    return () => app.canvasEl.removeEventListener("click", onClose);
+  }, [onClose]);
 
   return (
     <Card
       width={430}
+      maxWidth={"100vw"}
       height={"100vh"}
       gap={0}
       position={"fixed"}
@@ -90,121 +77,63 @@ export function VersionHistoryDrawer({ onClose }: { onClose: () => void }) {
     >
       <CardHeader pb={1} mb={0}>
         <Flex justifyContent={"space-between"} alignItems={"center"}>
-          <Heading size="md">Version History</Heading>
+          <Heading size="md">{t("file.history")}</Heading>
           <IconButton
             size={"sm"}
             icon={<IconX />}
             onClick={onClose}
             variant={"ghost"}
-            aria-label="close version history"
+            aria-label={t("history.close")}
           />
         </Flex>
       </CardHeader>
       <CardBody overflowY={"auto"} gap={0}>
-        <Tabs
-          isFitted
-          variant="enclosed"
-          onChange={setActive}
-          colorScheme="blue"
-        >
-          <TabList mb="1em">
-            <Tab>Versions</Tab>
-            <Tab>Change History</Tab>
-          </TabList>
-          <TabPanels>
-            <TabPanel>
-              <Stack divider={<StackDivider />} spacing={2}>
-                {versions?.map((version) => {
-                  return (
-                    <Flex
-                      key={version.id}
-                      w={"100%"}
-                      mb={1}
-                      justify={"space-between"}
-                      backgroundColor={
-                        version.id === curVersion?.id ? "blue.300" : undefined
-                      }
-                      borderRadius={4}
-                    >
-                      <Stack textAlign={"left"} gap={0}>
-                        <Text fontWeight={"500"}>
-                          {version.name ?? "untitled"}
-                        </Text>
-
-                        <Text color={"GrayText"} fontSize={"sm"}>
-                          Created:{" "}
-                          {new Date(
-                            version.createTime ??
-                              version.createdAt ??
-                              version.created_at ??
-                              "",
-                          ).toLocaleString()}
-                        </Text>
-                      </Stack>
-                      <Flex alignItems="center" gap={2}>
-                        <Button
-                          size={"sm"}
-                          onClick={() => {
-                            if (isDirty) {
-                              alert(
-                                "You have unsaved changes, please save or discard your changes to proceed switching version, in case losing your changes.",
-                              );
-                              return;
-                            }
-                            app.loadGraphData(JSON.parse(version.json));
-                            onClose();
-                          }}
-                        >
-                          Load
-                        </Button>
-                        <DeleteConfirm
-                          promptMessage="Are you sure you want to delete this version?"
-                          onDelete={() => {
-                            onDelete(version.id);
-                          }}
-                        />
-                      </Flex>
-                    </Flex>
-                  );
-                })}
-              </Stack>
-            </TabPanel>
-            <TabPanel>
-              <Text mb={4}>All the saved changes of this workflow</Text>
-              <Stack divider={<StackDivider />} spacing={2}>
-                {changelogs?.map((c) => {
-                  return (
-                    <HStack key={c.id} justifyContent={"space-between"}>
-                      <Button
-                        key={c.id}
-                        size={"sm"}
-                        variant={"ghost"}
-                        onClick={() => {
-                          if (isDirty) {
-                            alert(
-                              "You have unsaved changes, please save or discard your changes to proceed switching version, in case losing your changes.",
-                            );
-                            return;
-                          }
-                          app.loadGraphData(JSON.parse(c.json));
-                          onClose();
-                        }}
-                        isActive={c.id === selectedVersion}
-                      >
-                        Saved at {new Date(c.createTime).toLocaleString()}
-                      </Button>
-                      {c.isAutoSave ? (
-                        <Tag colorScheme="blue" size={"sm"}>
-                          Auto save
-                        </Tag>
-                      ) : null}
-                    </HStack>
-                  );
-                })}
-              </Stack>
-            </TabPanel>
-          </TabPanels>
-        </Tabs>
+        <Text mb={4} fontSize={"sm"} color={"GrayText"}>
+          {t("history.hint")}
+        </Text>
+        {changelogs?.length === 0 && versions.length === 0 && (
+          <Text>{t("history.empty")}</Text>
+        )}
+        <Stack divider={<StackDivider />} spacing={2}>
+          {changelogs?.map((c) => (
+            <Flex key={c.id} justify={"space-between"} align={"center"}>
+              <Flex align={"center"} gap={2}>
+                <Text>{new Date(c.createTime).toLocaleString()}</Text>
+                {c.id === currentID && (
+                  <Tag colorScheme="blue">{t("history.current")}</Tag>
+                )}
+              </Flex>
+              <Button size={"sm"} onClick={() => loadEarlierState(c.json)}>
+                {t("history.load")}
+              </Button>
+            </Flex>
+          ))}
+          {versions.map((v) => (
+            <Flex key={v.id} justify={"space-between"} align={"center"}>
+              <div>
+                <Text fontWeight={500}>
+                  {v.name || t("drawer.untitledWorkflow")}
+                </Text>
+                <Text color={"GrayText"} fontSize={"sm"}>
+                  {new Date(
+                    v.createTime ?? v.createdAt ?? v.created_at ?? "",
+                  ).toLocaleString()}
+                </Text>
+              </div>
+              <Flex align={"center"} gap={2}>
+                <Button size={"sm"} onClick={() => loadEarlierState(v.json)}>
+                  {t("history.load")}
+                </Button>
+                <DeleteConfirm
+                  promptMessage={t("history.deleteConfirm")}
+                  onDelete={() => {
+                    workflowVersionsTable?.delete(v.id).then(load);
+                  }}
+                />
+              </Flex>
+            </Flex>
+          ))}
+        </Stack>
       </CardBody>
     </Card>
   );

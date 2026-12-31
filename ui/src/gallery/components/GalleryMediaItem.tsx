@@ -168,7 +168,7 @@ export default function GalleryMediaItem({
         </Tooltip>
         <Tooltip label={t("gallery.removeFromGallery")}>
           <IconButton
-            aria-label={"Bild aus Galerie entfernen"}
+            aria-label={t("gallery.removeFromGallery")}
             size={"sm"}
             icon={<IconTrash size={16} />}
             bg={"rgba(245, 101, 101, 0.5)"}

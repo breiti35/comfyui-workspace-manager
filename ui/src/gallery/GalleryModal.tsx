@@ -259,7 +259,7 @@ export default function GalleryModal(_props: {
                   size={"xs"}
                   variant={"ghost"}
                   icon={<IconArrowLeft size={16} />}
-                  aria-label={"back to grid"}
+                  aria-label={t("gallery.backToOverview")}
                   onClick={closeDetail}
                 />
               </Tooltip>
@@ -305,7 +305,7 @@ export default function GalleryModal(_props: {
                 [
                   ["workflow", t("gallery.sidebar.thisWorkflow"), workflowMedia.length],
                   ["all", t("gallery.sidebar.allImages"), allMedia.length],
-                  ["preview", "Preview Image", previewFrames.length],
+                  ["preview", t("gallery.sidebar.preview"), previewFrames.length],
                 ] as [GallerySection, string, number][]
               ).map(([key, label, count]) => (
                 <button

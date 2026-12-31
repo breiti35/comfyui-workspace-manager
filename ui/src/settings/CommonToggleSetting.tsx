@@ -9,6 +9,8 @@ interface CommonToggleSettingProps {
   helpText?: string;
   warning?: string;
   isDisabled?: boolean;
+  /** The stored flag means the opposite of the label ("hide" / "show"). */
+  inverted?: boolean;
   onAfterChange?: (value: boolean) => void;
 }
 
@@ -18,6 +20,7 @@ export default function CommonToggleSetting({
   helpText,
   warning,
   isDisabled = false,
+  inverted = false,
   onAfterChange,
 }: CommonToggleSettingProps) {
   const [checked, setChecked] = useState(false);
@@ -26,7 +29,8 @@ export default function CommonToggleSetting({
     userSettingsTable?.getSetting(settingKey).then((res) => setChecked(!!res));
   }, [settingKey]);
 
-  const onToggle = async (next: boolean) => {
+  const onToggle = async (shown: boolean) => {
+    const next = inverted ? !shown : shown;
     // The switch flipping IS the "saved" feedback - no intrusive toast.
     setChecked(next);
     try {
@@ -56,14 +60,14 @@ export default function CommonToggleSetting({
             {helpText}
           </Text>
         )}
-        {warning && (
+        {warning && (!inverted || checked) && (
           <Text fontSize={"xs"} color={"red.300"} mt={1}>
             ⛔️ {warning}
           </Text>
         )}
       </Box>
       <Switch
-        isChecked={checked}
+        isChecked={inverted ? !checked : checked}
         isDisabled={isDisabled}
         colorScheme={"blue"}
         onChange={(e) => onToggle(e.target.checked)}

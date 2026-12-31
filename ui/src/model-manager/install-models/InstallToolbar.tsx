@@ -1,5 +1,3 @@
-import { IconDotsVertical } from "@tabler/icons-react";
-import { Menu, MenuButton, MenuList, Box } from "@chakra-ui/react";
 import { LibraryToolbar } from "../../library/primitives";
 import NsfwToggleButton from "../models-list-drawer/NsfwToggleButton";
 import {
@@ -7,7 +5,6 @@ import {
   ViewToggle,
   type ModelsView,
 } from "../components/LibToolbarParts";
-import AddApiKeyPopover from "./AddApiKeyPopover";
 import BaseModelPicker from "./BaseModelPicker";
 import { ALL_MODEL_TYPES, type MODEL_TYPE } from "./util/modelTypes";
 import { useT } from "../../i18n/LanguageContext";
@@ -114,23 +111,6 @@ export default function InstallToolbar({
         ))}
       </select>
       <NsfwToggleButton />
-      {/* Mehr: vorerst nur der API-Key - der zieht später in die (dann
-          umgestalteten) Einstellungen um. */}
-      <Menu>
-        <MenuButton
-          as="button"
-          className="lib-btn icon"
-          style={{ width: 30, height: 28 }}
-          aria-label={"more install options"}
-        >
-          <IconDotsVertical size={16} />
-        </MenuButton>
-        <MenuList>
-          <Box px={3} py={1}>
-            <AddApiKeyPopover />
-          </Box>
-        </MenuList>
-      </Menu>
       <ViewToggle value={view} onChange={setView} />
     </LibraryToolbar>
   );

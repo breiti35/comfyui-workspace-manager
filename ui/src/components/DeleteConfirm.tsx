@@ -12,6 +12,7 @@ import {
   Box,
 } from "@chakra-ui/react";
 import { IconTrash } from "@tabler/icons-react";
+import { useT } from "../i18n/LanguageContext";
 
 type Props = {
   promptMessage: string;
@@ -22,8 +23,9 @@ type Props = {
 };
 
 export default function DeleteConfirm(props: Props) {
+  const { t } = useT();
   const {
-    promptMessage = "Are you sure you want to delete this?",
+    promptMessage,
     variant = "ghost",
     onDelete,
     isDisabled = false,
@@ -38,7 +40,7 @@ export default function DeleteConfirm(props: Props) {
             <Box>
               <Tooltip hasArrow label={tooltipText} placement="bottom">
                 <IconButton
-                  aria-label="Delete confirm"
+                  aria-label={tooltipText ?? t("common.deleteAria")}
                   size={"sm"}
                   icon={<IconTrash color="#F56565" size={"20px"} />}
                   isDisabled={isDisabled}
@@ -61,7 +63,7 @@ export default function DeleteConfirm(props: Props) {
                   onClose();
                 }}
               >
-                Yes, delete
+                {t("common.yesDelete")}
               </Button>
             </PopoverBody>
           </PopoverContent>

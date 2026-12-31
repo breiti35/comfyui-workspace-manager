@@ -1,3 +1,4 @@
+import { tr } from "../i18n/currentLang";
 import { fetchApi } from "../Api";
 import { COMFYSPACE_TRACKING_FIELD_NAME } from "../const";
 import { indexdb } from "../db-tables/indexdb";
@@ -26,7 +27,7 @@ export namespace TwowaySyncAPI {
       });
       const result = await response.json();
       if (result.error) {
-        alert("Error moving file: " + result.error);
+        alert(`${tr("error.moveFile")}: ${result.error}`);
         return false;
       }
       return true;
@@ -78,7 +79,7 @@ export namespace TwowaySyncAPI {
       });
       const result = await response.json();
       if (result.error) {
-        alert("Error rename file: " + result.error);
+        alert(`${tr("error.renameFile")}: ${result.error}`);
         return false;
       }
       return true;
@@ -120,10 +121,9 @@ export namespace TwowaySyncAPI {
     }
     if (result.error) {
       console.error("Error saving file:", result.error);
-      alert(`"Error saving file: ${result.error}
-      
-      👉Please try "Save as" from "Files" dropdown menu
-      `);
+      alert(
+        `${tr("error.saveFile")}: ${result.error}\n\n${tr("error.saveFileHint")}`,
+      );
       throw new Error(result.error);
     }
     return result;
@@ -143,7 +143,7 @@ export namespace TwowaySyncAPI {
       const result = await response.text();
       return result;
     } catch (error) {
-      alert("Error deleting workflow .json file: " + error);
+      alert(`${tr("error.deleteFile")}: ${error}`);
       console.error("Error deleting file:", error);
     }
   }
@@ -192,7 +192,7 @@ export namespace TwowaySyncAPI {
         `Error creating file <${id}> at "${parentFolderID}"`,
         error,
       );
-      alert(`Error creating file "${name}" at "${parentFolderID ?? ""}": ${error}`);
+      alert(`${tr("error.createFile")} (${name}): ${error}`);
       return {};
     }
   }
@@ -238,10 +238,7 @@ export namespace TwowaySyncAPI {
           `Error getting file <${id}> at "${relPath}"`,
           result.error,
         );
-        alert({
-          message: `Error getting file <${id}> at "${relPath}"`,
-          level: "error",
-        });
+        alert(`${tr("error.readFile")} (${relPath}): ${result.error}`);
       }
       return result;
     } catch (error) {

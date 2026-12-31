@@ -1,9 +1,9 @@
 # ComfyUI Workspace Manager (Fork)
 
-**English summary:** A ComfyUI extension that puts workflows, models, generated images and prompt recipes into one
+**English summary:** A ComfyUI extension that puts workflows, models, generated images and prompts into one
 library. It includes Civitai search with one-click model installation, a gallery with live preview and parameter view,
 a prompt library, and a compact docked bar for working next to the node graph. The UI is available in German and
-English (default: English, switch in the settings). This is a maintained fork of
+English (follows the browser, switch in the settings). This is a maintained fork of
 [11cafe/comfyui-workspace-manager](https://github.com/11cafe/comfyui-workspace-manager) (MIT license).
 
 **Install:**
@@ -21,7 +21,7 @@ containers (RunPod and similar) are listed under [Einstellungen und Umgebungsvar
 
 ## Was ist das?
 
-Der Workspace Manager ist eine Erweiterung für ComfyUI. Er bringt Workflows, Modelle, Bilder und Prompt-Rezepte in
+Der Workspace Manager ist eine Erweiterung für ComfyUI. Er bringt Workflows, Modelle, Bilder und Prompts in
 einer Bibliothek zusammen: suchen, ordnen, wiederfinden, ohne den Knoteneditor zu verlassen. Zum Stöbern öffnet sich
 ein großes Bibliotheksfenster; zum Arbeiten kann die Bibliothek als schmale Leiste an den Rand angedockt werden, der
 Graph bleibt dabei bedienbar.
@@ -61,9 +61,9 @@ Das Fenster hat eine feste Seitenleiste mit diesen Bereichen:
 
 - Zeigt die lokal installierten Modelle (Checkpoints, LoRAs, VAEs u. a.) als Karten mit Vorschaubild; Raster- und
   Kompaktansicht, Suche, Filter nach Modelltyp und Basismodell, Sortierung, Favoriten.
-- Die Modelle werden per Hash bei Civitai wiedererkannt; Vorschau, Basismodell und Trigger-Words kommen von dort.
+- Die Modelle werden per Hash bei Civitai wiedererkannt; Vorschau, Basismodell und Trigger-Wörtern kommen von dort.
   Für gelöschte Civitai-Modelle gibt es einen Fallback über CivArchive.
-- Detailansicht je Modell mit Trigger-Words zum Kopieren.
+- Detailansicht je Modell mit Trigger-Wörtern zum Kopieren.
 - NSFW-Vorschaubilder sind standardmäßig unscharf (per Klick aufdeckbar).
 
 ### Modelle: Entdecken (Civitai)
@@ -86,22 +86,24 @@ Das Fenster hat eine feste Seitenleiste mit diesen Bereichen:
   „Dieser Workflow“ und „Alle Bilder“.
 - Suche über Prompt und Modellname; Bilder und Videos werden gefenstert geladen, auch große Bestände bleiben flüssig.
 - Die Detailansicht zeigt die Erstellungsdaten (Prompts, Modell, Sampler, Schritte, CFG, Seed, Größe) und bietet
-  „Als Rezept speichern“.
+  „Prompt speichern“.
 
-### Prompts (Rezepte)
+### Prompts
 
 ![Bibliothek, Bereich Prompts](docs/images/prompts.png)
 
-- Ein Rezept speichert Positiv- und Negativ-Prompt samt Modell, LoRAs, Sampler und Seed, dazu Tags.
+- Gespeichert werden Positiv- und Negativ-Prompt samt Modell, LoRAs, Sampler und Seed, dazu Tags.
 - Suche über Prompt, Modell und LoRA; Tag-Filter; Sortierung; Positiv und Negativ lassen sich direkt kopieren.
-- Rezepte liegen serverseitig in `db/prompts.json` und überstehen daher das Löschen von Browserdaten.
+- Die Prompts liegen serverseitig in `db/prompts.json` und überstehen daher das Löschen von Browserdaten.
 
 ### Workflows
 
 - Workflows als Karten mit Vorschaubild (Titelbild oder jüngstes Medium) oder als dichte Liste; Ordner, Tags,
-  Filter „Zuletzt“, Sortierung und Mehrfachauswahl.
-- Schnellsuche mit `Strg+P`, Ordner-Drop-Leiste zum Einsortieren, Versionsverlauf je Workflow, Import und Export.
-- Die Workflows liegen als Dateien im Speicherordner („My Workflows“, Standard `ComfyUI/my_workflows`) und werden in
+  Filter „Zuletzt“, Sortierung und Auswahl mehrerer Workflows.
+- Schnellsuche mit `Strg+P`, Ordner-Drop-Leiste zum Einsortieren, Import.
+- Menü „Datei“ in der Leiste für den offenen Workflow: neu, speichern, speichern unter, umbenennen, sperren, frühere
+  Stände, Änderungen verwerfen, als JSON-Datei exportieren.
+- Die Workflows liegen als Dateien im Speicherordner (Standard `ComfyUI/my_workflows`) und werden in
   beide Richtungen mit der Oberfläche abgeglichen.
 
 ### Angedockte Leiste
@@ -109,7 +111,7 @@ Das Fenster hat eine feste Seitenleiste mit diesen Bereichen:
 ![Angedockte Leiste mit Prompts](docs/images/dock.png)
 
 Die Leiste am Rand lässt den Graphen bedienbar (links oder rechts andockbar). Bereiche: Live-Vorschau (jüngstes Ergebnis mit Parametern),
-Modelle (mit Trigger-Words zum Kopieren), Prompts (Kopieren von Positiv und Negativ), Workflows, Galerie, Downloads
+Modelle (mit Trigger-Wörtern zum Kopieren), Prompts (Kopieren von Positiv und Negativ), Workflows, Galerie, Downloads
 und Einstellungen. Welche Bereiche sichtbar sind, stellt man unter Einstellungen > „Angedockte Leiste“ ein.
 „In Bibliothek öffnen“ führt vom Eintrag direkt zur Detailseite im Fenster.
 
@@ -124,8 +126,8 @@ Abbrechen. Fehlgeschlagene Downloads zeigen einen Hinweis.
 
 ![Bibliothek, Einstellungen](docs/images/einstellungen.png)
 
-Sprache (Deutsch/Englisch), Civitai (Adult-Inhalte, NSFW-Vorschau, API-Key), Speicherordner für Workflows, Anzeige,
-angedockte Leiste, Speichern (Änderungsverlauf, Warnung), Tastenkürzel (Standard: `Shift+S` speichern,
+Sprache (Deutsch/Englisch), Civitai (Inhalte ab 18, Unschärfe, API-Key), Speicherordner für Workflows, Anzeige,
+angedockte Leiste, Speichern (frühere Stände, Warnung), Tastenkürzel (Standard: `Umschalt+S` speichern,
 `Strg+Alt+S` speichern unter, `Strg+P` Schnellsuche).
 
 ## Installation
@@ -147,7 +149,7 @@ git checkout v2.1.0
 
 Update auf den neuesten Stand: `git checkout main && git pull` (bzw. `git pull` auf dem gewählten Zweig), danach
 ComfyUI neu starten. Ein Wechsel vom Original (11cafe) geht ebenso: Ordner ersetzen oder `git remote set-url origin`
-auf die Fork-Adresse. Workflows im Speicherordner bleiben dabei erhalten; Galerie-Verknüpfungen und Versionen liegen
+auf die Fork-Adresse. Workflows im Speicherordner bleiben dabei erhalten; Galerie-Verknüpfungen und frühere Stände liegen
 im Browser (IndexedDB) und gehen beim Wechsel des Browsers nicht mit.
 
 ## Einstellungen und Umgebungsvariablen

@@ -103,7 +103,7 @@ export const GalleryRightColHeaderButtons = ({
           size={"sm"}
           variant={"ghost"}
           icon={<IconTrash size={19} />}
-          aria-label="Bild aus Galerie entfernen"
+          aria-label={t("gallery.removeFromGallery")}
           colorScheme="red"
           onClick={() =>
             showDialog(t("gallery.removeMediaDialog.text"), [

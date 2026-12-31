@@ -6,7 +6,6 @@ import {
   userSettingsTable,
   changelogsTable,
   mediaTable,
-  workflowVersionsTable,
 } from "./db-tables/WorkspaceDB";
 import { defaultGraph } from "./defaultGraph";
 import { WorkspaceContext } from "./WorkspaceContext";
@@ -17,7 +16,7 @@ import {
   openWorkflowInNewTab,
 } from "./utils";
 import { Topbar } from "./topbar/Topbar";
-import { Workflow, WorkflowVersion } from "./types/dbTypes";
+import { Workflow } from "./types/dbTypes";
 import { useDialog } from "./components/AlertDialogProvider";
 import LibraryHost from "./library/LibraryHost";
 import { IconExternalLink } from "@tabler/icons-react";
@@ -34,7 +33,6 @@ import {
   popRoute,
   resetRouteStack,
 } from "./routeStack";
-import { useStateRef } from "./customHooks/useStateRef";
 import { indexdb } from "./db-tables/indexdb";
 import EnableTwowaySyncConfirm from "./settings/EnableTwowaySyncConfirm";
 import { api, app } from "./utils/comfyapp";
@@ -52,6 +50,9 @@ import {
 } from "./gallery/previewImageStore";
 import { startDownloadTracking } from "./model-manager/install-models/downloadStore";
 import { useT } from "./i18n/LanguageContext";
+import type { TransKey } from "./i18n/translations";
+import { hasUnsavedChanges, markClean } from "./utils/unsavedChanges";
+import { nanoid } from "nanoid";
 
 export default function App() {
   const [curFlowName, setCurFlowName] = useState<string | null>(null);
@@ -85,19 +86,24 @@ export default function App() {
   const developmentEnvLoadFirst = useRef(false);
   const toast = useToast();
   const { t } = useT();
-  const [curVersion, setCurVersion] = useStateRef<WorkflowVersion | null>(null);
-  const saveCurWorkflow = useCallback(async (force = false) => {
+  // The lock lives in workflowsTable.curWorkflow; this only redraws the bar.
+  const [, redraw] = useState(0);
+  const unsavedNow = () =>
+    hasUnsavedChanges(workflowsTable?.curWorkflow, app.graph.serialize());
+  /** Resolves to true when the workflow was written, throws when that failed. */
+  const saveCurWorkflow = async (force = false): Promise<boolean> => {
     const curWorkflow = workflowsTable?.curWorkflow;
     if (curWorkflow) {
       if (!force && workflowsTable?.curWorkflow?.saveLock) {
         toast({
-          title: "The workflow is locked and cannot be saved",
+          title: t("app.locked.cannotSave"),
           status: "warning",
-          duration: 3000,
+          duration: 4000,
         });
-        return;
+        return false;
       }
-      const graphJson = JSON.stringify(app.graph.serialize());
+      const graph = app.graph.serialize();
+      const graphJson = JSON.stringify(graph);
       await Promise.all([
         workflowsTable?.updateFlow(curWorkflow.id, {
           json: graphJson,
@@ -108,9 +114,141 @@ export default function App() {
           isAutoSave: false,
         }),
       ]);
+      markClean(curWorkflow.id, JSON.parse(graphJson));
       setIsDirty(false);
+      return true;
     }
-  }, []);
+    return false;
+  };
+
+  /** What the save button, menu entry and shortcut do. */
+  const requestSave = async () => {
+    if (!workflowsTable?.curWorkflow) {
+      openRoute("saveAsModal"); // first save: ask for a name
+      return;
+    }
+    // A failed save already told the user why.
+    if (await saveCurWorkflow().catch(() => false)) savedToast();
+  };
+  const savedToast = () => {
+    toast.close("workspace-saved");
+    toast({
+      id: "workspace-saved",
+      title: t("app.saved"),
+      status: "success",
+      duration: 1500,
+    });
+  };
+
+  /**
+   * Stores the canvas as a new workflow and continues in it. Returns the text
+   * to show in the name dialog when that is not possible.
+   */
+  const saveAsNewWorkflow = async (
+    input: string,
+  ): Promise<TransKey | null> => {
+    const name = input.trim().replace(/[\\/]/g, "_");
+    const parentFolderID =
+      workflowsTable?.curWorkflow?.parentFolderID ?? undefined;
+    const free = await workflowsTable?.generateUniqueName(name, parentFolderID);
+    if (free !== name) return "app.name.taken";
+    const id = nanoid();
+    const graph = JSON.parse(JSON.stringify(app.graph.serialize()));
+    // Lock and cover of the old workflow stay with the old workflow.
+    graph.extra = {
+      ...graph.extra,
+      [COMFYSPACE_TRACKING_FIELD_NAME]: { id },
+    };
+    const flow = await workflowsTable?.createFlow({
+      id,
+      json: JSON.stringify(graph),
+      name,
+      parentFolderID,
+    });
+    if (!flow) return "app.name.saveFailed";
+    // Also on the live graph: serialize() returned a copy, so after F5 the
+    // canvas had no id and saving created a duplicate.
+    app.graph.extra ??= {};
+    app.graph.extra[COMFYSPACE_TRACKING_FIELD_NAME] = { id };
+    setCurFlowIDAndName(flow);
+    markClean(id, graph);
+    setIsDirty(false);
+    savedToast();
+    return null;
+  };
+
+  const renameWorkflow = async (
+    workflow: Pick<Workflow, "id" | "name" | "parentFolderID">,
+    input: string,
+  ): Promise<TransKey | null> => {
+    const name = input.trim();
+    if (name === workflow.name) return null;
+    const free = await workflowsTable?.generateUniqueName(
+      name,
+      workflow.parentFolderID ?? "",
+    );
+    if (free !== name) return "app.name.taken";
+    if (!(await workflowsTable?.updateName(workflow.id, { name }))) {
+      return "app.name.renameFailed";
+    }
+    if (curFlowID.current === workflow.id) {
+      setCurFlowName(name);
+      document.title = getWorkflowIdInUrlHash()
+        ? name + " - ComfyUI"
+        : "ComfyUI - " + name;
+    }
+    return null;
+  };
+
+  /** Returns whether the lock was changed. */
+  const setWorkflowLock = async (id: string, locked: boolean) => {
+    const isCurrent = workflowsTable?.curWorkflow?.id === id;
+    if (locked && isCurrent && unsavedNow()) {
+      // A locked workflow can't be saved, the changes would have no way out.
+      toast({
+        title: t("app.locked.saveFirst"),
+        status: "warning",
+        duration: 5000,
+      });
+      return false;
+    }
+    await workflowsTable?.updateMetaInfo(id, { saveLock: locked });
+    if (isCurrent) {
+      setIsDirty(unsavedNow());
+      redraw((n) => n + 1);
+    }
+    toast({
+      title: locked ? t("drawer.lockedSuccess") : t("drawer.unlockedSuccess"),
+      status: "success",
+      duration: 2000,
+    });
+    return true;
+  };
+
+  /** Puts an earlier state of the current workflow on the canvas. */
+  const loadEarlierState = async (json: string) => {
+    const cur = workflowsTable?.curWorkflow;
+    if (!cur || !(await leaveCurrent())) return;
+    const graph = JSON.parse(json);
+    graph.extra = {
+      ...graph.extra,
+      [COMFYSPACE_TRACKING_FIELD_NAME]: {
+        ...graph.extra?.[COMFYSPACE_TRACKING_FIELD_NAME],
+        id: cur.id,
+      },
+    };
+    await app.loadGraphData(graph);
+    const unsaved = unsavedNow();
+    setIsDirty(unsaved);
+    resetRoutes();
+    unsaved &&
+      toast({
+        title: t("history.loaded"),
+        status: "info",
+        duration: 5000,
+        isClosable: true,
+      });
+  };
 
   const discardUnsavedChanges = async () => {
     showDialog(t("app.discardConfirm.text"), [
@@ -127,6 +265,7 @@ export default function App() {
               json: lastSavedJson,
             });
             await app.loadGraphData(JSON.parse(lastSavedJson));
+            markClean(curID, app.graph.serialize());
             setIsDirty(false);
           } else {
             toast({
@@ -215,7 +354,7 @@ export default function App() {
         />,
         [
           {
-            label: "I have downloaded all my workflows and ready to enable",
+            label: t("sync.confirmButton"),
             onClick: async () => {
               await userSettingsTable?.upsert({ twoWaySync: true });
               if (await userSettingsTable?.getSetting("twoWaySync")) {
@@ -236,120 +375,123 @@ export default function App() {
     }
   };
 
-  const loadWorkflowIDImpl = async (id: string, versionID?: string | null) => {
+  const loadWorkflowIDImpl = async (id: string) => {
     if (app.graph == null) {
       return;
     }
     const flow = await workflowsTable?.get(id);
     // If the currently loaded flow does not exist, you need to clear the URL hash and localStorage to avoid popping up another prompt that the flow does not exist when refreshing the page.
     if (flow == null) {
-      alert("Error: Workflow not found! id: " + id);
+      alert(t("app.notFound"));
       setCurFlowIDAndName(null);
       return;
     }
-    const version = versionID
-      ? await workflowVersionsTable?.get(versionID)
-      : null;
-
     app.ui.dialog.close();
-    let graphLoaded: unknown;
-    if (version) {
-      setCurVersion(version);
-      setCurFlowIDAndName({
-        ...flow,
-        json: version.json,
-      });
-      graphLoaded = app.loadGraphData(JSON.parse(version.json));
-    } else {
-      setCurFlowIDAndName(flow);
-      setCurVersion(null);
-      graphLoaded = app.loadGraphData(JSON.parse(flow.json));
-    }
+    setCurFlowIDAndName(flow);
+    const graphLoaded: unknown = app.loadGraphData(JSON.parse(flow.json));
     // A workflow just landed on the canvas - the surface should be free,
     // not one level back into whatever was open before.
     resetRoutes();
-    isDirty && setIsDirty(false);
     await graphLoaded;
+    markClean(id, app.graph.serialize());
+    setIsDirty(false);
   };
 
-  const loadWorkflowID = async (
-    id: string | null,
-    versionID?: string | null,
-    forceLoad: boolean = false,
-    // Runs once the workflow is on the canvas - also when the user first has
-    // to answer the save/discard dialog.
-    onLoaded?: () => Promise<void>,
-  ) => {
+  const loadWorkflowID = async (id: string | null) => {
     // No current workflow, id is null when you deleted current workflow
     if (id === null) {
       setCurFlowIDAndName(null);
       app.graph.clear();
       return;
     }
-    if (
-      !isDirty ||
-      forceLoad ||
-      workflowsTable?.curWorkflow == null ||
-      userSettingsTable?.settings?.disableUnsavedWarning
-    ) {
-      await loadWorkflowIDImpl(id, versionID);
-      await onLoaded?.();
-      return;
-    }
-    // prompt when auto save disabled and dirty
-    showSaveOrDiscardCurWorkflowDialog(id, onLoaded);
+    if (!(await leaveCurrent(id))) return;
+    await loadWorkflowIDImpl(id);
+    settle(id);
   };
-  const showSaveOrDiscardCurWorkflowDialog = async (
-    newIDToLoad?: string,
-    onLoaded?: () => Promise<void>,
-  ) => {
-    const loadNew = async () => {
-      if (!newIDToLoad) return;
-      await loadWorkflowIDImpl(newIDToLoad);
-      await onLoaded?.();
-    };
-    const buttons = [
-      // onLoaded can't run in another tab
-      newIDToLoad && !onLoaded
-        ? {
-            label: "Open in new tab",
-            icon: <IconExternalLink />,
+
+  /**
+   * ComfyUI finishes some details (node sizes ...) only when drawing. Take that
+   * state as the clean one too, unless the user has already done something.
+   */
+  const settle = (id: string) => {
+    let touched = false;
+    const touch = () => (touched = true);
+    window.addEventListener("pointerdown", touch, { capture: true });
+    window.addEventListener("keydown", touch, { capture: true });
+    window.setTimeout(() => {
+      window.removeEventListener("pointerdown", touch, { capture: true });
+      window.removeEventListener("keydown", touch, { capture: true });
+      if (!touched && workflowsTable?.curWorkflow?.id === id) {
+        markClean(id, app.graph.serialize());
+        setIsDirty(false);
+      }
+    }, 1200);
+  };
+
+  /**
+   * Call before anything replaces the canvas. Compares the graph itself:
+   * isDirty follows a moment later and misses some edits. Resolves to false
+   * when the user wants to stay (or saving failed).
+   */
+  const leaveCurrent = (idForNewTab?: string): Promise<boolean> => {
+    if (
+      userSettingsTable?.settings?.disableUnsavedWarning ||
+      !unsavedNow()
+    ) {
+      return Promise.resolve(true);
+    }
+    return new Promise((resolve) => {
+      showDialog(
+        t("app.leave.text").replace(
+          "{name}",
+          () => workflowsTable?.curWorkflow?.name ?? "",
+        ),
+        [
+          { label: t("app.leave.cancel"), onClick: () => resolve(false) },
+          idForNewTab
+            ? {
+                label: t("drawer.openInNewTab"),
+                icon: <IconExternalLink />,
+                onClick: () => {
+                  openWorkflowInNewTab(idForNewTab);
+                  resolve(false);
+                },
+              }
+            : null,
+          {
+            label: t("app.leave.discard"),
+            colorScheme: "red",
+            onClick: () => resolve(true),
+          },
+          {
+            label: t("app.leave.save"),
+            colorScheme: "blue",
             onClick: () => {
-              openWorkflowInNewTab(newIDToLoad);
+              saveCurWorkflow().then(resolve, () => resolve(false));
             },
-          }
-        : null,
-      {
-        label: "Save",
-        colorScheme: "blue",
-        onClick: async () => {
-          await saveCurWorkflow();
-          await loadNew();
-        },
-      },
-    ];
-    buttons.push({
-      label: "Discard",
-      colorScheme: "red",
-      onClick: loadNew,
+          },
+        ],
+        { onDismiss: () => resolve(false) },
+      );
     });
-    showDialog(
-      `Please save or discard your changes to "${workflowsTable?.curWorkflow?.name}" before leaving, or your changes will be lost.`,
-      buttons,
-    );
   };
 
   const loadNewWorkflow = async (
-    input?: { json?: string; name?: string },
+    input?: { json?: string; name?: string; parentFolderID?: string },
+    // Runs once the workflow is on the canvas.
     onLoaded?: () => Promise<void>,
   ) => {
-    const jsonStr = input?.json ?? JSON.stringify(defaultGraph);
+    // Ask first: cancelling must not leave an empty workflow behind.
+    if (!(await leaveCurrent())) return;
     const flow = await workflowsTable?.createFlow({
-      json: jsonStr,
-      name: input?.name,
+      json: input?.json ?? JSON.stringify(defaultGraph),
+      name: input?.name ?? t("topbar.newWorkflow.defaultName"),
+      parentFolderID: input?.parentFolderID,
     });
-    flow && (await loadWorkflowID(flow.id, null, false, onLoaded));
-    resetRoutes();
+    if (!flow) return;
+    await loadWorkflowIDImpl(flow.id);
+    if (!onLoaded) return settle(flow.id);
+    await onLoaded();
   };
 
   const loadFilePath = async (
@@ -366,7 +508,7 @@ export default function App() {
     }
     if (!res.ok) {
       toast({
-        title: `Could not open ${fileName}`,
+        title: t("app.openFailed").replace("{name}", () => fileName),
         status: "error",
         duration: 4000,
       });
@@ -411,7 +553,7 @@ export default function App() {
     newFlowName?: string,
   ) => {
     const workflow = await workflowsTable?.get(workflowID);
-    if (workflow == null) {
+    if (workflow == null || !(await leaveCurrent())) {
       return;
     }
     const flow = await workflowsTable?.createFlow({
@@ -419,7 +561,9 @@ export default function App() {
       name: newFlowName || workflow.name,
       parentFolderID: workflow.parentFolderID,
     });
-    flow && (await loadWorkflowID(flow.id));
+    if (!flow) return;
+    await loadWorkflowIDImpl(flow.id);
+    settle(flow.id);
   };
 
   /** API-format prompt (JSON string) of a run; never throws. */
@@ -539,6 +683,11 @@ export default function App() {
         loadWorkflowID: loadWorkflowID,
         discardUnsavedChanges: discardUnsavedChanges,
         saveCurWorkflow: saveCurWorkflow,
+        requestSave: requestSave,
+        saveAsNewWorkflow: saveAsNewWorkflow,
+        renameWorkflow: renameWorkflow,
+        setWorkflowLock: setWorkflowLock,
+        loadEarlierState: loadEarlierState,
         isDirty: isDirty,
         setIsDirty: setIsDirty,
         loadNewWorkflow: loadNewWorkflow,
@@ -549,8 +698,6 @@ export default function App() {
         openRoute: openRoute,
         closeRoute: closeRoute,
         resetRoutes: resetRoutes,
-        curVersion: curVersion,
-        setCurVersion: setCurVersion,
         setCurFlowIDAndName: setCurFlowIDAndName,
       }}
     >
@@ -569,13 +716,8 @@ export default function App() {
             {/* before the Topbar in DOM order, so the bar paints above the library */}
             <LibraryHost
               ready={loadChild}
-              onClickNewFlow={() => {
-                loadNewWorkflow();
-                closeRoute();
-              }}
             />
-            <Topbar curFlowName={curFlowName} setCurFlowName={setCurFlowName} />
-
+            <Topbar curFlowName={curFlowName} />
           </Box>
         </Portal>
       </div>

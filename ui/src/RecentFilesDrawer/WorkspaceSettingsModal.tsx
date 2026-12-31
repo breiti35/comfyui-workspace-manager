@@ -7,6 +7,7 @@ import SelectMyWorkflowsDir from "../settings/SelectMyWorkflowsDir";
 import { CommonNumberSetting } from "../settings/CommonNumberSetting";
 import SettingsSection from "../settings/SettingsSection";
 import DockSectionsSetting from "../settings/DockSectionsSetting";
+import DarkModeSetting from "../settings/DarkModeSetting";
 import LanguageSetting from "../settings/LanguageSetting";
 import { userSettingsTable } from "../db-tables/WorkspaceDB";
 import { useT } from "../i18n/LanguageContext";
@@ -66,13 +67,11 @@ export default function WorkspaceSettingsModal(_props: {
 
             <SettingsSection title={t("settings.group.display")}>
               <CommonToggleSetting
-                settingKey={"foldersOnTop"}
-                label={t("settings.foldersOnTop")}
-              />
-              <CommonToggleSetting
                 settingKey={"hideCoverImage"}
-                label={t("settings.hideThumbnails")}
+                inverted
+                label={t("settings.showThumbnails")}
               />
+              <DarkModeSetting />
             </SettingsSection>
 
             <SettingsSection title={t("settings.group.dock")}>
@@ -86,8 +85,9 @@ export default function WorkspaceSettingsModal(_props: {
               />
               <CommonToggleSetting
                 settingKey={"disableUnsavedWarning"}
-                label={t("settings.disableUnsavedWarning")}
-                warning={t("settings.disableUnsavedWarning.warning")}
+                inverted
+                label={t("settings.unsavedWarning")}
+                warning={t("settings.unsavedWarning.off")}
               />
             </SettingsSection>
 

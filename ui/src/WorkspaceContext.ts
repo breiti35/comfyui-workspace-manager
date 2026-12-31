@@ -1,5 +1,6 @@
 import { createContext } from "react";
-import type { Folder, Workflow, WorkflowVersion } from "./types/dbTypes";
+import type { Folder, Workflow } from "./types/dbTypes";
+import type { TransKey } from "./i18n/translations";
 import type { WorkspaceRoute } from "./types/types";
 export type JsonDiff = {
   old: Object;
@@ -9,16 +10,26 @@ export type JsonDiff = {
 export const WorkspaceContext = createContext<{
   curFlowID: string | null;
   onDuplicateWorkflow?: (flowID: string, newFlowName?: string) => void;
-  loadWorkflowID: (
-    id: string | null,
-    versionID?: string | null,
-    forceLoad?: boolean,
-  ) => void;
+  loadWorkflowID: (id: string | null) => void;
   setIsDirty: (dirty: boolean) => void;
-  saveCurWorkflow: (force?: boolean) => Promise<void>;
+  saveCurWorkflow: (force?: boolean) => Promise<boolean>;
+  /** Save as the user means it: asks for a name first if there is none. */
+  requestSave: () => Promise<void>;
+  /** These two return the text to show when the name can't be used. */
+  saveAsNewWorkflow: (name: string) => Promise<TransKey | null>;
+  renameWorkflow: (
+    workflow: Pick<Workflow, "id" | "name" | "parentFolderID">,
+    name: string,
+  ) => Promise<TransKey | null>;
+  setWorkflowLock: (id: string, locked: boolean) => Promise<boolean>;
+  loadEarlierState: (json: string) => Promise<void>;
   discardUnsavedChanges: () => Promise<void>;
   isDirty: boolean;
-  loadNewWorkflow: (input?: { json: string; name?: string }) => void;
+  loadNewWorkflow: (input?: {
+    json?: string;
+    name?: string;
+    parentFolderID?: string;
+  }) => void;
   loadFilePath: (path: string, overwriteCurrent?: boolean) => void;
   /** @deprecated Narrow compatibility shim - prefer openRoute/closeRoute/resetRoutes. */
   setRoute: (route: WorkspaceRoute) => void;
@@ -27,13 +38,16 @@ export const WorkspaceContext = createContext<{
   openRoute: (route: WorkspaceRoute) => void;
   closeRoute: () => void;
   resetRoutes: () => void;
-  curVersion: WorkflowVersion | null;
-  setCurVersion: (version: WorkflowVersion | null) => void;
   setCurFlowIDAndName: (workflow: Workflow | null) => void;
 }>({
   curFlowID: null,
   loadWorkflowID: () => {},
-  saveCurWorkflow: async () => {},
+  saveCurWorkflow: async () => false,
+  requestSave: async () => {},
+  saveAsNewWorkflow: async () => null,
+  renameWorkflow: async () => null,
+  setWorkflowLock: async () => false,
+  loadEarlierState: async () => {},
   discardUnsavedChanges: async () => {},
   isDirty: false,
   loadNewWorkflow: () => {},
@@ -44,9 +58,7 @@ export const WorkspaceContext = createContext<{
   openRoute: () => {},
   closeRoute: () => {},
   resetRoutes: () => {},
-  curVersion: null,
   setIsDirty: () => {},
-  setCurVersion: () => {},
   setCurFlowIDAndName: () => {},
 });
 

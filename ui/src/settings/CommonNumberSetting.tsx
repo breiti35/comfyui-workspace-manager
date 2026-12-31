@@ -7,6 +7,7 @@ import {
 import { useState, useEffect } from "react";
 import { userSettingsTable } from "../db-tables/WorkspaceDB";
 import type { UserSettings } from "../types/dbTypes";
+import { useT } from "../i18n/LanguageContext";
 
 export function CommonNumberSetting({
   label,
@@ -15,6 +16,7 @@ export function CommonNumberSetting({
   label: string;
   settingKey: keyof UserSettings;
 }) {
+  const { t } = useT();
   const [inputNumber, setInputNumber] = useState<number>(200);
   const onInputChange = (newValue: string) => {
     if (!newValue.length) {
@@ -50,7 +52,7 @@ export function CommonNumberSetting({
         defaultValue={200}
         min={0}
         keepWithinRange={true}
-        placeholder="Enter a number"
+        placeholder={t("common.enterNumber")}
         maxWidth={"300px"}
         value={inputNumber}
         onChange={(e) => onInputChange(e)}

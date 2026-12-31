@@ -60,7 +60,6 @@ const OWN_ESC = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listb
 interface Props {
   /** workflow DB loaded - the workflows section needs it */
   ready: boolean;
-  onClickNewFlow: () => void;
 }
 
 /**
@@ -71,7 +70,7 @@ interface Props {
  * Once opened the host stays mounted (hidden), so Models keep their state
  * until the page is reloaded.
  */
-export default function LibraryHost({ ready, onClickNewFlow }: Props) {
+export default function LibraryHost({ ready }: Props) {
   const { t } = useT();
   const { route, routeStack, closeRoute, resetRoutes, curFlowID, openRoute } =
     useContext(WorkspaceContext);
@@ -246,7 +245,7 @@ export default function LibraryHost({ ready, onClickNewFlow }: Props) {
               </div>
             )}
             {isOpen && ready && section === "recentFlows" && (
-              <WorkflowsSection onClickNewFlow={onClickNewFlow} />
+              <WorkflowsSection />
             )}
             {isOpen && section === "gallery" && (
               <GalleryModal onclose={closeRoute} />
@@ -272,7 +271,6 @@ export default function LibraryHost({ ready, onClickNewFlow }: Props) {
         onOpenInLibrary={openFromCompact}
         errorLabel={t("library.errorBoundary")}
         workflowsReady={ready}
-        onClickNewFlow={onClickNewFlow}
         onClose={closeRoute}
       />
     </Suspense>
