@@ -51,7 +51,12 @@ import {
 import { startDownloadTracking } from "./model-manager/install-models/downloadStore";
 import { useT } from "./i18n/LanguageContext";
 import type { TransKey } from "./i18n/translations";
-import { hasUnsavedChanges, markClean } from "./utils/unsavedChanges";
+import {
+  forgetClean,
+  hasUnsavedChanges,
+  markClean,
+} from "./utils/unsavedChanges";
+import { browserLang, setCurrentLang, tr } from "./i18n/currentLang";
 import { nanoid } from "nanoid";
 
 export default function App() {
@@ -86,8 +91,10 @@ export default function App() {
   const developmentEnvLoadFirst = useRef(false);
   const toast = useToast();
   const { t } = useT();
-  // The lock lives in workflowsTable.curWorkflow; this only redraws the bar.
-  const [, redraw] = useState(0);
+  // Raised when a workflow was added, renamed or locked: an open list reloads
+  // and the bar redraws (the lock lives in workflowsTable.curWorkflow).
+  const [workflowsStamp, setWorkflowsStamp] = useState(0);
+  const workflowsChanged = () => setWorkflowsStamp((n) => n + 1);
   const unsavedNow = () =>
     hasUnsavedChanges(workflowsTable?.curWorkflow, app.graph.serialize());
   /** Resolves to true when the workflow was written, throws when that failed. */
@@ -166,13 +173,11 @@ export default function App() {
       parentFolderID,
     });
     if (!flow) return "app.name.saveFailed";
-    // Also on the live graph: serialize() returned a copy, so after F5 the
-    // canvas had no id and saving created a duplicate.
-    app.graph.extra ??= {};
-    app.graph.extra[COMFYSPACE_TRACKING_FIELD_NAME] = { id };
-    setCurFlowIDAndName(flow);
-    markClean(id, graph);
-    setIsDirty(false);
+    // Load it instead of changing the id on the live graph: ComfyUI's undo
+    // history would bring the old id back, and saving would then overwrite the
+    // old workflow.
+    await loadWorkflowIDImpl(id, true);
+    workflowsChanged();
     savedToast();
     return null;
   };
@@ -181,7 +186,7 @@ export default function App() {
     workflow: Pick<Workflow, "id" | "name" | "parentFolderID">,
     input: string,
   ): Promise<TransKey | null> => {
-    const name = input.trim();
+    const name = input.trim().replace(/[\\/]/g, "_");
     if (name === workflow.name) return null;
     const free = await workflowsTable?.generateUniqueName(
       name,
@@ -197,6 +202,7 @@ export default function App() {
         ? name + " - ComfyUI"
         : "ComfyUI - " + name;
     }
+    workflowsChanged();
     return null;
   };
 
@@ -213,10 +219,8 @@ export default function App() {
       return false;
     }
     await workflowsTable?.updateMetaInfo(id, { saveLock: locked });
-    if (isCurrent) {
-      setIsDirty(unsavedNow());
-      redraw((n) => n + 1);
-    }
+    if (isCurrent) setIsDirty(unsavedNow());
+    workflowsChanged();
     toast({
       title: locked ? t("drawer.lockedSuccess") : t("drawer.unlockedSuccess"),
       status: "success",
@@ -237,11 +241,12 @@ export default function App() {
         id: cur.id,
       },
     };
+    loadSeq.current++; // not a clean state, see watchLoad()
     await app.loadGraphData(graph);
     const unsaved = unsavedNow();
     setIsDirty(unsaved);
     resetRoutes();
-    unsaved &&
+    (unsaved || cur.saveLock) &&
       toast({
         title: t("history.loaded"),
         status: "info",
@@ -252,6 +257,7 @@ export default function App() {
 
   const discardUnsavedChanges = async () => {
     showDialog(t("app.discardConfirm.text"), [
+      { label: t("app.leave.cancel"), onClick: () => {} },
       {
         label: t("app.discardConfirm.confirm"),
         colorScheme: "red",
@@ -264,9 +270,9 @@ export default function App() {
               ...workflowsTable.curWorkflow!,
               json: lastSavedJson,
             });
+            const settle = watchLoad(curID);
             await app.loadGraphData(JSON.parse(lastSavedJson));
-            markClean(curID, app.graph.serialize());
-            setIsDirty(false);
+            settle();
           } else {
             toast({
               title: t("app.discardConfirm.noSavedVersion"),
@@ -313,6 +319,8 @@ export default function App() {
       // Hydrate the Civitai API key from server-side settings (and migrate any
       // legacy localStorage key) now that userSettings is loaded.
       await loadCivitApiKey();
+      const lang = await userSettingsTable?.getSetting("language");
+      setCurrentLang(lang === "de" || lang === "en" ? lang : browserLang());
       // LanguageProvider mounted before the settings existed - without this
       // the UI fell back to English after every reload.
       window.dispatchEvent(new Event("language"));
@@ -354,7 +362,7 @@ export default function App() {
         />,
         [
           {
-            label: t("sync.confirmButton"),
+            label: tr("sync.confirmButton"),
             onClick: async () => {
               await userSettingsTable?.upsert({ twoWaySync: true });
               if (await userSettingsTable?.getSetting("twoWaySync")) {
@@ -375,26 +383,56 @@ export default function App() {
     }
   };
 
-  const loadWorkflowIDImpl = async (id: string) => {
+  /**
+   * Call right before a graph is loaded, and the returned function right after.
+   * That state then counts as unchanged. ComfyUI finishes some details (node
+   * sizes ...) only when drawing, so it is taken once more a moment later -
+   * unless the user has done something or another graph came in between.
+   */
+  const loadSeq = useRef(0);
+  const watchLoad = (id: string) => {
+    const seq = ++loadSeq.current;
+    let touched = false;
+    const touch = () => (touched = true);
+    const events = ["pointerdown", "keydown", "drop"];
+    events.forEach((e) => window.addEventListener(e, touch, true));
+    forgetClean();
+    const take = () => {
+      if (seq !== loadSeq.current || workflowsTable?.curWorkflow?.id !== id) {
+        return;
+      }
+      if (!touched) markClean(id, app.graph.serialize());
+      setIsDirty(unsavedNow());
+    };
+    return () => {
+      take();
+      window.setTimeout(() => {
+        events.forEach((e) => window.removeEventListener(e, touch, true));
+        take();
+      }, 1200);
+    };
+  };
+
+  const loadWorkflowIDImpl = async (id: string, keepLibrary = false) => {
     if (app.graph == null) {
       return;
     }
     const flow = await workflowsTable?.get(id);
     // If the currently loaded flow does not exist, you need to clear the URL hash and localStorage to avoid popping up another prompt that the flow does not exist when refreshing the page.
     if (flow == null) {
-      alert(t("app.notFound"));
+      alert(tr("app.notFound"));
       setCurFlowIDAndName(null);
       return;
     }
     app.ui.dialog.close();
     setCurFlowIDAndName(flow);
+    const settle = watchLoad(id);
     const graphLoaded: unknown = app.loadGraphData(JSON.parse(flow.json));
     // A workflow just landed on the canvas - the surface should be free,
     // not one level back into whatever was open before.
-    resetRoutes();
+    if (!keepLibrary) resetRoutes();
     await graphLoaded;
-    markClean(id, app.graph.serialize());
-    setIsDirty(false);
+    settle();
   };
 
   const loadWorkflowID = async (id: string | null) => {
@@ -406,26 +444,6 @@ export default function App() {
     }
     if (!(await leaveCurrent(id))) return;
     await loadWorkflowIDImpl(id);
-    settle(id);
-  };
-
-  /**
-   * ComfyUI finishes some details (node sizes ...) only when drawing. Take that
-   * state as the clean one too, unless the user has already done something.
-   */
-  const settle = (id: string) => {
-    let touched = false;
-    const touch = () => (touched = true);
-    window.addEventListener("pointerdown", touch, { capture: true });
-    window.addEventListener("keydown", touch, { capture: true });
-    window.setTimeout(() => {
-      window.removeEventListener("pointerdown", touch, { capture: true });
-      window.removeEventListener("keydown", touch, { capture: true });
-      if (!touched && workflowsTable?.curWorkflow?.id === id) {
-        markClean(id, app.graph.serialize());
-        setIsDirty(false);
-      }
-    }, 1200);
   };
 
   /**
@@ -490,8 +508,7 @@ export default function App() {
     });
     if (!flow) return;
     await loadWorkflowIDImpl(flow.id);
-    if (!onLoaded) return settle(flow.id);
-    await onLoaded();
+    await onLoaded?.();
   };
 
   const loadFilePath = async (
@@ -523,17 +540,26 @@ export default function App() {
     // the file's graph ended up in the OLD workflow.
     const openFile = async () => {
       const target = workflowsTable?.curWorkflow;
+      loadSeq.current++; // see watchLoad()
       await app.handleFile(fileObj);
       if (target) {
-        // The file carries the id of the workflow it was made with (or none),
-        // which would detach the canvas from `target`.
-        app.graph.extra ??= {};
-        app.graph.extra[COMFYSPACE_TRACKING_FIELD_NAME] = { id: target.id };
-        if (workflowsTable?.curWorkflow?.id !== target.id) {
-          setCurFlowIDAndName(target);
-        }
-        if (overwriteCurrent) setIsDirty(true);
-        else await saveCurWorkflow(true);
+        // The file carries the id of the workflow it was made with (or none).
+        // Load the graph once more with the right id instead of changing the
+        // live one: ComfyUI's undo history and its draft for the next page
+        // load would keep the other id, and saving would hit that workflow.
+        const graph = JSON.parse(JSON.stringify(app.graph.serialize()));
+        graph.extra = {
+          ...graph.extra,
+          [COMFYSPACE_TRACKING_FIELD_NAME]: { id: target.id },
+        };
+        setCurFlowIDAndName(target);
+        const settle = watchLoad(target.id);
+        await app.loadGraphData(graph);
+        if (overwriteCurrent) {
+          loadSeq.current++; // stays unsaved until the user saves it
+          setIsDirty(true);
+        } else await saveCurWorkflow(true);
+        settle();
       }
       resetRoutes();
     };
@@ -563,7 +589,6 @@ export default function App() {
     });
     if (!flow) return;
     await loadWorkflowIDImpl(flow.id);
-    settle(flow.id);
   };
 
   /** API-format prompt (JSON string) of a run; never throws. */
@@ -684,6 +709,7 @@ export default function App() {
         discardUnsavedChanges: discardUnsavedChanges,
         saveCurWorkflow: saveCurWorkflow,
         requestSave: requestSave,
+        workflowsStamp: workflowsStamp,
         saveAsNewWorkflow: saveAsNewWorkflow,
         renameWorkflow: renameWorkflow,
         setWorkflowLock: setWorkflowLock,

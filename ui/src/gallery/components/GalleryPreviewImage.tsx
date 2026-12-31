@@ -44,7 +44,7 @@ export function GalleryPreviewImage({ frames, isGenerating }: Props) {
                   maxH={"60vh"}
                   w={"auto"}
                   objectFit={"contain"}
-                  alt={"preview image"}
+                  alt={t("gallery.sidebar.preview")}
                 />
                 <Badge
                   position={"absolute"}

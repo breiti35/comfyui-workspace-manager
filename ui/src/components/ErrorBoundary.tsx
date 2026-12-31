@@ -1,9 +1,10 @@
 import { Box, Button, Text, VStack } from "@chakra-ui/react";
 import { Component, ErrorInfo, ReactNode } from "react";
+import { tr } from "../i18n/currentLang";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
-  label?: string;
+  label: string;
 }
 
 interface ErrorBoundaryState {
@@ -43,7 +44,7 @@ export default class ErrorBoundary extends Component<
       >
         <VStack align={"flex-start"} spacing={3}>
           <Text fontWeight={600}>
-            {this.props.label ?? "Etwas ist schiefgelaufen."}
+            {this.props.label}
           </Text>
           {this.state.message && (
             <Text fontSize={"sm"} color={"gray.500"}>
@@ -51,7 +52,7 @@ export default class ErrorBoundary extends Component<
             </Text>
           )}
           <Button size={"sm"} colorScheme={"blue"} onClick={this.reset}>
-            Erneut versuchen
+            {tr("prompts.retry")}
           </Button>
         </VStack>
       </Box>

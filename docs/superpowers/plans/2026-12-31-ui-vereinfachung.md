@@ -1,7 +1,7 @@
 # Plan: Oberfläche vereinfachen (2026-12-31)
 
-**Status:** Alle 7 Schritte vom User angenommen. **Start erst, wenn der User meldet, dass die andere Instanz mit dem Messen fertig ist** (bis dahin keine Tests, Builds, ComfyUI-Starts).
-Reihenfolge: 1 bis 3 zuerst, dann 4 bis 7. Grundlage: Code und Screenshots, nicht das laufende Programm. Vor Schritt 3 im Browser nachstellen: Knoten mit Entf löschen, Workflow wechseln, kommt eine Nachfrage?
+**Status:** Alle 7 Schritte vom User angenommen. Schritte 1 bis 3 sind umgesetzt (2026-12-31), 4 bis 7 offen.
+Grundlage der Befunde: Code und Screenshots.
 
 ## Kernproblem
 
@@ -16,7 +16,7 @@ Die Linie für alle Schritte: Erst Totes und Doppeltes weg, dann überall ein Wo
 
 ## Schritte
 
-### 1. Totes und Doppeltes entfernen
+### ✅ 1. Totes und Doppeltes entfernen
 
 - Das kleine Menü oben auf der Workflow-Seite entfällt. Es öffnet die Einstellungen nach dem Code mitten in der Kopfzeile, und sie lassen sich dort nicht einzeln schließen. Hell/Dunkel zieht in die Einstellungen unter "Anzeige".
 - Der Versionsverlauf öffnet heute auf dem Reiter "Versions", den nichts mehr füllt. Künftig gibt es eine einzige Liste "Frühere Stände". Alte Versionen erscheinen nur, falls noch welche vorhanden sind. Der tote Versionsknopf in der Leiste entfällt.
@@ -30,7 +30,7 @@ Die Linie für alle Schritte: Erst Totes und Doppeltes weg, dann überall ein Wo
 - **Fällt weg:** Keine Funktion. Hell/Dunkel und der Civitai-Schlüssel sind nur noch über die Einstellungen erreichbar. Der Versionsname in der Leiste stand im Entwurf, erscheint aber heute nie.
 - **Befunde:** leiste-9, gesamt-05, leiste-3, modelle-10, gesamt-09
 
-### 2. Überall Deutsch und für jede Sache nur ein Wort
+### ✅ 2. Überall Deutsch und für jede Sache nur ein Wort
 
 - Alle fest englischen Texte im täglichen Ablauf kommen in die Übersetzung: Datei-Menü, Speichern unter, Umbenennen, Frühere Stände, Löschfrage, Sperr-Meldung, Schnellsuche und die Frage bei ungespeicherten Änderungen.
 - Ohne eigene Einstellung gilt die Sprache des Browsers.
@@ -43,7 +43,7 @@ Die Linie für alle Schritte: Erst Totes und Doppeltes weg, dann überall ein Wo
 - **Fällt weg:** Nichts. Wer nie eine Sprache gewählt hat und einen deutschen Browser nutzt, sieht danach Deutsch statt Englisch. "Rezept anlegen" stand bewusst im Entwurf und wird zu "Neuer Prompt".
 - **Befunde:** leiste-4, gesamt-03, gesamt-04, galerie-10, galerie-6, galerie-7, gesamt-10
 
-### 3. Speichern immer sichtbar, ein einziges Datei-Menü für den offenen Workflow
+### ✅ 3. Speichern immer sichtbar, ein einziges Datei-Menü für den offenen Workflow
 
 - Der Speichern-Knopf steht immer an derselben Stelle. Heute erscheint er nur bei erkannten Änderungen und bedeutet ohne Workflow etwas anderes. Beim ersten Speichern fragt er nach dem Namen, danach meldet er kurz "Gespeichert".
 - Das Menü "Datei" öffnet per Klick und enthält: Neuer Workflow, Speichern, Speichern unter, Umbenennen, Sperren/Entsperren, Frühere Stände, Änderungen verwerfen, Exportieren.

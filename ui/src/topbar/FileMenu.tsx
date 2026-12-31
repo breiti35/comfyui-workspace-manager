@@ -100,7 +100,8 @@ export default function FileMenu() {
         </MenuItem>
         <MenuItem
           icon={<IconArrowBackUpDouble size={18} />}
-          isDisabled={noWorkflow || !isDirty}
+          // locked ones never count as changed, but can be reset to the file
+          isDisabled={noWorkflow || (!isDirty && !locked)}
           onClick={discardUnsavedChanges}
         >
           {t("file.discard")}

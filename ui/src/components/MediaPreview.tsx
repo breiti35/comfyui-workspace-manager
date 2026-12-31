@@ -66,7 +66,7 @@ export default function MediaPreview({
         loading={"lazy"}
         src={viewMediaUrl(mediaLocalPath)}
         onError={hideBrokenImage ? handleBrokenLink : undefined}
-        alt="workflow image renamed or moved from output folder"
+        alt=""
       />
     );
   }
@@ -88,7 +88,6 @@ export default function MediaPreview({
             objectFit: objectFit ?? "cover",
           }}
           src={viewMediaUrl(mediaLocalPath)}
-          aria-label="workflow video renamed or moved from output folder"
           preload={"metadata"}
           muted
           playsInline

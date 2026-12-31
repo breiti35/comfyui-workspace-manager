@@ -82,7 +82,11 @@ export function ImageMeta({
       )}
       <Wrap spacing={2} color={"gray.500"}>
         {meta.sampler && <WrapItem>Sampler: {meta.sampler}</WrapItem>}
-        {meta.steps != null && <WrapItem>Steps: {meta.steps}</WrapItem>}
+        {meta.steps != null && (
+          <WrapItem>
+            {t("compact.param.steps")}: {meta.steps}
+          </WrapItem>
+        )}
         {meta.cfgScale != null && <WrapItem>CFG: {meta.cfgScale}</WrapItem>}
         {meta.seed != null && <WrapItem>Seed: {meta.seed}</WrapItem>}
       </Wrap>

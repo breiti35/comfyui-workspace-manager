@@ -13,7 +13,7 @@ cd ComfyUI/custom_nodes
 git clone https://github.com/breiti35/comfyui-workspace-manager.git
 ```
 
-Restart ComfyUI. Optionally pin a release with `git checkout v2.1.0` inside the cloned folder. The built frontend
+Restart ComfyUI. Optionally pin a release with `git checkout v2.2.2` inside the cloned folder. The built frontend
 (`dist/`) is part of the repository, so no Node.js is needed to use it. Environment variables for servers and
 containers (RunPod and similar) are listed under [Einstellungen und Umgebungsvariablen](#einstellungen-und-umgebungsvariablen).
 
@@ -27,7 +27,7 @@ ein großes Bibliotheksfenster; zum Arbeiten kann die Bibliothek als schmale Lei
 Graph bleibt dabei bedienbar.
 
 Dieses Repository ist ein Fork von [11cafe/comfyui-workspace-manager](https://github.com/11cafe/comfyui-workspace-manager).
-Das Original wird seit April 2025 nicht mehr gepflegt; der Fork wird weiterentwickelt (aktuelles Release: `v2.1.0`).
+Das Original wird seit April 2025 nicht mehr gepflegt; der Fork wird weiterentwickelt (aktuelles Release: `v2.2.2`).
 Vielen Dank an 11cafe und die Mitwirkenden des Originals für die Grundlage. Das Projekt steht weiter unter der
 MIT-Lizenz (siehe [LICENSE](LICENSE), Copyright 2024 11cafe).
 
@@ -61,7 +61,7 @@ Das Fenster hat eine feste Seitenleiste mit diesen Bereichen:
 
 - Zeigt die lokal installierten Modelle (Checkpoints, LoRAs, VAEs u. a.) als Karten mit Vorschaubild; Raster- und
   Kompaktansicht, Suche, Filter nach Modelltyp und Basismodell, Sortierung, Favoriten.
-- Die Modelle werden per Hash bei Civitai wiedererkannt; Vorschau, Basismodell und Trigger-Wörtern kommen von dort.
+- Die Modelle werden per Hash bei Civitai wiedererkannt; Vorschau, Basismodell und Trigger-Wörter kommen von dort.
   Für gelöschte Civitai-Modelle gibt es einen Fallback über CivArchive.
 - Detailansicht je Modell mit Trigger-Wörtern zum Kopieren.
 - NSFW-Vorschaubilder sind standardmäßig unscharf (per Klick aufdeckbar).
@@ -98,7 +98,7 @@ Das Fenster hat eine feste Seitenleiste mit diesen Bereichen:
 
 ### Workflows
 
-- Workflows als Karten mit Vorschaubild (Titelbild oder jüngstes Medium) oder als dichte Liste; Ordner, Tags,
+- Workflows als Karten mit Vorschaubild (Titelbild oder jüngstes Medium) oder als dichte Liste; Ordner,
   Filter „Zuletzt“, Sortierung und Auswahl mehrerer Workflows.
 - Schnellsuche mit `Strg+P`, Ordner-Drop-Leiste zum Einsortieren, Import.
 - Menü „Datei“ in der Leiste für den offenen Workflow: neu, speichern, speichern unter, umbenennen, sperren, frühere
@@ -119,7 +119,7 @@ und Einstellungen. Welche Bereiche sichtbar sind, stellt man unter Einstellungen
 
 ### Downloads
 
-Eigener Bereich im Fenster (und in der Leiste) für laufende und beendete Downloads mit Fortschritt, Tempo und
+Eigener Bereich im Fenster (und in der Leiste) für laufende und wartende Downloads mit Fortschritt, Tempo und
 Abbrechen. Fehlgeschlagene Downloads zeigen einen Hinweis.
 
 ### Einstellungen
@@ -144,7 +144,7 @@ die Entwicklung nötig. Wer ein festes Release möchte:
 
 ```
 cd comfyui-workspace-manager
-git checkout v2.1.0
+git checkout v2.2.2
 ```
 
 Update auf den neuesten Stand: `git checkout main && git pull` (bzw. `git pull` auf dem gewählten Zweig), danach

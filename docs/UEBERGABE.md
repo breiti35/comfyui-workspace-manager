@@ -2,8 +2,23 @@
 
 ## Hier weitermachen (Stand 2026-12-31)
 
-**Als Nächstes: Oberfläche vereinfachen**, Plan `docs/superpowers/plans/2026-12-31-ui-vereinfachung.md`. Alle 7 Schritte sind
-angenommen (1 bis 3 zuerst). **Erst beginnen, wenn der User das Ende der Messung in der anderen Instanz meldet.**
+**Oberfläche vereinfachen: Schritte 1 bis 3 fertig, 4 bis 7 offen** (alle angenommen), Plan und Befunde in
+`docs/superpowers/plans/2026-12-31-ui-vereinfachung.md`. Lokal committet, noch nicht gepusht, keine neue Version.
+
+| Fertig | Wo |
+|---|---|
+| Datenverlust: Knoten mit Entf gelöscht, Workflow gewechselt, keine Nachfrage (im Browser nachgestellt) | `utils/sameWorkflow.ts`, `utils/unsavedChanges.ts`, `leaveCurrent()`/`watchLoad()` in `App.tsx` |
+| Ein Menü „Datei“, Speichern-Knopf immer sichtbar, ein Namensdialog | `topbar/FileMenu.tsx`, `topbar/WorkflowDialogs.tsx`, `components/NameDialog.tsx` |
+| Deutsch nach Browsersprache, einheitliche Wörter; `tr()` für Texte außerhalb von React | `i18n/currentLang.ts` |
+| Totes entfernt (Reiter „Versions“, „Ordner immer oben“, Drei-Punkte-Menüs, `share/`, `spacejson/`) | |
+| Galerie-Bild geladen, dann F5: Graph hing an der Kennung aus dem Bild | `openFile()` in `App.tsx` |
+
+**Fallen:** Die Workflow-Kennung nie am lebenden Graphen ändern, immer mit richtiger Kennung neu laden (sonst holt
+ComfyUIs Rückgängig die alte zurück und Speichern trifft den falschen Workflow). Gewürfelte Seeds, Ansicht und
+Knoten-Reihenfolge zählen bewusst nicht als Änderung. Gesperrte Workflows fragen nie nach.
+
+**Geprüft:** ComfyUI 0.27.0 mit Frontend 1.45.20 (Port 8189, Testordner), 178 Frontend-Tests. **Nicht geprüft:** 0.49.0,
+RunPod, schwebende Leiste. Backend unverändert.
 
 ### Stand v2.2.2 (2026-12-30)
 

@@ -12,7 +12,7 @@ import {
   FormErrorMessage,
   Input,
 } from "@chakra-ui/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "../i18n/LanguageContext";
 import type { TransKey } from "../i18n/translations";
 
@@ -37,12 +37,21 @@ export default function NameDialog({
   const [name, setName] = useState(initialName);
   const [error, setError] = useState<TransKey | null>(null);
   const [busy, setBusy] = useState(false);
+  // The user may close the dialog while a slow request is still running.
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   const submit = async () => {
     if (busy || error || !name.trim()) return;
     setBusy(true);
     try {
       const problem = await onSubmit(name.trim());
+      if (!mounted.current) return;
       if (problem) setError(problem);
       else onClose();
     } catch (e) {

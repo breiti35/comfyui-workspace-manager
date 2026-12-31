@@ -23,6 +23,7 @@ import type { Changelog, WorkflowVersion } from "../types/dbTypes";
 import DeleteConfirm from "./DeleteConfirm";
 import { app } from "../utils/comfyapp";
 import { useT } from "../i18n/LanguageContext";
+import { formatDate } from "../utils/formatDate";
 import { sameWorkflow } from "../utils/sameWorkflow";
 
 const parseJson = (json: string) => {
@@ -35,7 +36,7 @@ const parseJson = (json: string) => {
 
 /** One list: every saved state, plus named versions made by older releases. */
 export function VersionHistoryDrawer({ onClose }: { onClose: () => void }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { loadEarlierState } = useContext(WorkspaceContext);
   const [changelogs, setChangelogs] = useState<Changelog[]>();
   const [versions, setVersions] = useState<WorkflowVersion[]>([]);
@@ -98,7 +99,7 @@ export function VersionHistoryDrawer({ onClose }: { onClose: () => void }) {
           {changelogs?.map((c) => (
             <Flex key={c.id} justify={"space-between"} align={"center"}>
               <Flex align={"center"} gap={2}>
-                <Text>{new Date(c.createTime).toLocaleString()}</Text>
+                <Text>{formatDate(c.createTime, lang)}</Text>
                 {c.id === currentID && (
                   <Tag colorScheme="blue">{t("history.current")}</Tag>
                 )}
@@ -115,9 +116,10 @@ export function VersionHistoryDrawer({ onClose }: { onClose: () => void }) {
                   {v.name || t("drawer.untitledWorkflow")}
                 </Text>
                 <Text color={"GrayText"} fontSize={"sm"}>
-                  {new Date(
-                    v.createTime ?? v.createdAt ?? v.created_at ?? "",
-                  ).toLocaleString()}
+                  {formatDate(
+                    v.createTime ?? v.createdAt ?? v.created_at ?? undefined,
+                    lang,
+                  )}
                 </Text>
               </div>
               <Flex align={"center"} gap={2}>

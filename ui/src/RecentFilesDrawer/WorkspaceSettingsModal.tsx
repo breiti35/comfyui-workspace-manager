@@ -17,16 +17,11 @@ export default function WorkspaceSettingsModal(_props: {
   onClose?: () => void;
 }) {
   const { t } = useT();
-  // Adult host state drives whether the NSFW-blur toggle is meaningful.
-  const [adultOn, setAdultOn] = useState(false);
   const [advOpen, setAdvOpen] = useState(false);
   useEffect(() => {
     // Settings are cached in memory (see UserSettingsTable); re-read them
     // once when the panel opens so changes from another tab show up.
-    (userSettingsTable?.refresh() ?? Promise.resolve())
-      .catch(() => undefined)
-      .then(() => userSettingsTable?.getSetting("civitaiIncludeAdultContent"))
-      .then((r) => setAdultOn(!!r));
+    userSettingsTable?.refresh().catch(() => undefined);
   }, []);
 
   return (
@@ -44,16 +39,14 @@ export default function WorkspaceSettingsModal(_props: {
                 settingKey={"civitaiIncludeAdultContent"}
                 label={t("settings.adult.label")}
                 helpText={t("settings.adult.help")}
-                onAfterChange={(v) => {
-                  setAdultOn(v);
-                  window.dispatchEvent(new Event("civitaiIncludeAdultContent"));
-                }}
+                onAfterChange={() =>
+                  window.dispatchEvent(new Event("civitaiIncludeAdultContent"))
+                }
               />
               <CommonToggleSetting
                 settingKey={"showNsfwModelThumbnail"}
                 label={t("settings.nsfwPreview.label")}
                 helpText={t("settings.nsfwPreview.help")}
-                isDisabled={!adultOn}
                 onAfterChange={() =>
                   window.dispatchEvent(new Event("showNsfwModelThumbnail"))
                 }

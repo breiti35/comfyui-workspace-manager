@@ -20,7 +20,7 @@ import {
   RecentlyOpenedFile,
   Workflow,
 } from "../types/dbTypes";
-import { formatTimestamp } from "../utils";
+import { formatDate } from "../utils/formatDate";
 import { WorkspaceContext } from "../WorkspaceContext";
 import { userSettingsTable, workflowsTable } from "../db-tables/WorkspaceDB";
 import useDebounceFn from "../customHooks/useDebounceFn";
@@ -30,7 +30,7 @@ import { ESortTypes } from "../RecentFilesDrawer/types";
 
 export default function SpotlightSearch() {
   const { colorMode } = useColorMode();
-  const { t } = useT();
+  const { t, lang } = useT();
   const { loadWorkflowID, closeRoute } = useContext(WorkspaceContext);
   const [allFileList, setAllFileList] = useState<RecentlyOpenedFile[]>([]);
   const [searchKey, setSearchKey, searchKeyRef] = useStateRef("");
@@ -125,7 +125,7 @@ export default function SpotlightSearch() {
                 ml={2}
                 fontSize={"sm"}
               >
-                {t("search.changed")} {formatTimestamp(result.updateTime)}
+                {t("search.changed")} {formatDate(result.updateTime, lang)}
               </Text>
             )}
           </Button>

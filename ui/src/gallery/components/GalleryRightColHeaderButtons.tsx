@@ -20,7 +20,8 @@ import {
   toggleGalleryFavorite,
   useGalleryFavorites,
 } from "../galleryFavorites";
-import { formatTimestamp, viewMediaUrl } from "../../utils.ts";
+import { viewMediaUrl } from "../../utils.ts";
+import { formatDate } from "../../utils/formatDate";
 import { mediaTable, workflowsTable } from "../../db-tables/WorkspaceDB.ts";
 import { useContext, useEffect, useState } from "react";
 import { GalleryContext } from "../GalleryContext.ts";
@@ -36,7 +37,7 @@ export const GalleryRightColHeaderButtons = ({
 }: {
   media?: MediaWithMetaData;
 }) => {
-  const { t } = useT();
+  const { t, lang } = useT();
   const [isCover, setIsCover] = useState(false);
   const { removeMedia } = useContext(GalleryContext);
   const { loadFilePath } = useContext(WorkspaceContext);
@@ -73,7 +74,7 @@ export const GalleryRightColHeaderButtons = ({
       </Flex>
       <Flex gap={1} alignItems={"center"} color={"GrayText"}>
         {!!media?.createTime && (
-          <Text>{formatTimestamp(media?.createTime ?? 0, true)}</Text>
+          <Text>{formatDate(media?.createTime, lang)}</Text>
         )}
       </Flex>
 
@@ -125,7 +126,7 @@ export const GalleryRightColHeaderButtons = ({
             size={"sm"}
             variant={"ghost"}
             icon={isCover ? <IconPinFilled size={19} /> : <IconPin size={19} />}
-            aria-label="set as cover"
+            aria-label={t("gallery.setCover")}
             onClick={async () => {
               await workflowsTable?.updateMetaInfo(
                 workflowsTable!.curWorkflow!.id,

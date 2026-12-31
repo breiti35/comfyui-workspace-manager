@@ -18,7 +18,7 @@ import {
 } from "@tabler/icons-react";
 import { Workflow } from "../types/dbTypes";
 import { mediaTable, workflowsTable } from "../db-tables/WorkspaceDB";
-import { RecentFilesContext, WorkspaceContext } from "../WorkspaceContext";
+import { WorkspaceContext } from "../WorkspaceContext";
 import NameDialog from "../components/NameDialog";
 import { openWorkflowInNewTab } from "../utils";
 import { fetchApi } from "../Api";
@@ -32,16 +32,12 @@ export default function MoreActionMenu({ workflow }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { onDuplicateWorkflow, renameWorkflow, setWorkflowLock } =
     useContext(WorkspaceContext);
-  const { onRefreshFilesList } = useContext(RecentFilesContext);
   const [isRenaming, setIsRenaming] = useState(false);
 
-  const [isLocked, setIsLocked] = useState(workflow.saveLock ?? false);
+  const isLocked = !!workflow.saveLock;
 
-  const onLockChange = async () => {
-    const newLocked = !isLocked!;
-    if (!(await setWorkflowLock(workflow.id, newLocked))) return;
-    setIsLocked(newLocked);
-    onRefreshFilesList?.();
+  const onLockChange = () => {
+    setWorkflowLock(workflow.id, !isLocked);
   };
 
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -140,11 +136,7 @@ export default function MoreActionMenu({ workflow }: Props) {
           title={t("file.renameTitle")}
           label={t("topbar.newWorkflow.nameLabel")}
           initialName={workflow.name}
-          onSubmit={async (name) => {
-            const problem = await renameWorkflow(workflow, name);
-            if (!problem) onRefreshFilesList?.();
-            return problem;
-          }}
+          onSubmit={(name) => renameWorkflow(workflow, name)}
           onClose={() => setIsRenaming(false)}
         />
       )}

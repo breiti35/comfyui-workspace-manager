@@ -50,7 +50,7 @@ export default function NsfwToggleButton() {
       onClick={toggle}
     >
       {checked ? <IconEye size={14} /> : <IconEyeOff size={14} />}
-      NSFW
+      18+
     </button>
   );
 }

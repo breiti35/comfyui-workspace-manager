@@ -21,6 +21,8 @@ export const WorkspaceContext = createContext<{
     workflow: Pick<Workflow, "id" | "name" | "parentFolderID">,
     name: string,
   ) => Promise<TransKey | null>;
+  /** Changes when a workflow was added, renamed or locked. */
+  workflowsStamp: number;
   setWorkflowLock: (id: string, locked: boolean) => Promise<boolean>;
   loadEarlierState: (json: string) => Promise<void>;
   discardUnsavedChanges: () => Promise<void>;
@@ -44,6 +46,7 @@ export const WorkspaceContext = createContext<{
   loadWorkflowID: () => {},
   saveCurWorkflow: async () => false,
   requestSave: async () => {},
+  workflowsStamp: 0,
   saveAsNewWorkflow: async () => null,
   renameWorkflow: async () => null,
   setWorkflowLock: async () => false,

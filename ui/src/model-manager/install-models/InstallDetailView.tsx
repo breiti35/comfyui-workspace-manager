@@ -190,7 +190,7 @@ export default function InstallDetailView({
                 objectFit={"cover"}
                 maxH={"320px"}
                 filter={isBlur(cover.nsfw) ? NSFW_BLUR_FILTER : undefined}
-                alt={"model cover"}
+                alt={t("models.detail.coverAlt")}
               />
             )}
             <Text fontSize={"sm"} color={"gray.500"} mt={3}>
@@ -402,7 +402,7 @@ export default function InstallDetailView({
                         isBlur(img.nsfwLevel) ? NSFW_BLUR_FILTER : undefined
                       }
                       onClick={() => setOpenMetaIdx(open ? undefined : idx)}
-                      alt={"example"}
+                      alt={t("models.detail.exampleImageAlt")}
                     />
                     {open && <ImageMeta meta={img.meta} onCopy={copy} />}
                   </Box>

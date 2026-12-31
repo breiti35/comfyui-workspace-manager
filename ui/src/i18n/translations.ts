@@ -31,6 +31,8 @@ const en = {
   "apikey.help": "Some Civitai models require an API key (login) to download.",
   "apikey.placeholder": "Paste API key",
   "apikey.save": "Save",
+  "apikey.show": "Show key",
+  "apikey.hide": "Hide key",
   "apikey.saved": "Saved ✓",
   "apikey.delete": "Delete",
 
@@ -525,6 +527,8 @@ const de: Record<TransKey, string> = {
     "Manche Civitai-Modelle erfordern zum Download einen API-Key (Login).",
   "apikey.placeholder": "API-Key einfügen",
   "apikey.save": "Speichern",
+  "apikey.show": "Schlüssel anzeigen",
+  "apikey.hide": "Schlüssel verbergen",
   "apikey.saved": "Gespeichert ✓",
   "apikey.delete": "Löschen",
 

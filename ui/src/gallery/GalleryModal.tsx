@@ -231,7 +231,7 @@ export default function GalleryModal(_props: {
       ? workflowName || t("gallery.sidebar.thisWorkflow")
       : section === "all"
         ? t("gallery.sidebar.allImages")
-        : "Preview Image";
+        : t("gallery.sidebar.preview");
 
   return (
     <GalleryContext.Provider

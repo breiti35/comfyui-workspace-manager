@@ -13,6 +13,11 @@ export function markClean(id: string, graph: unknown) {
   clean = { id, json: JSON.stringify(graph) };
 }
 
+/** Another graph is about to be loaded, the old state says nothing about it. */
+export function forgetClean() {
+  clean = null;
+}
+
 /** Locked workflows are never "unsaved": they cannot be saved at all. */
 export function hasUnsavedChanges(cur: Current, graph: unknown): boolean {
   if (!cur || cur.saveLock) return false;

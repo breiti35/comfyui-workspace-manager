@@ -355,7 +355,7 @@ export default function GalleryParams({
       {essentials.hasSampling && (
         <Section title={t("gallery.section.sampling")}>
           <KV label={"Seed"} value={fmt(essentials.seed)} copy />
-          <KV label={"Steps"} value={fmt(essentials.steps)} />
+          <KV label={t("compact.param.steps")} value={fmt(essentials.steps)} />
           <KV label={"CFG"} value={fmt(essentials.cfg)} />
           <KV label={"Sampler"} value={fmt(essentials.sampler)} />
           <KV label={"Scheduler"} value={fmt(essentials.scheduler)} />

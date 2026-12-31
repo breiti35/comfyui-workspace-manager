@@ -67,7 +67,7 @@ export default function CivitaiApiKeySetting() {
             <IconButton
               size={"xs"}
               variant={"ghost"} className="lib-ghost"
-              aria-label={"toggle key visibility"}
+              aria-label={show ? t("apikey.hide") : t("apikey.show")}
               icon={show ? <IconEyeOff size={15} /> : <IconEye size={15} />}
               onClick={() => setShow((s) => !s)}
             />

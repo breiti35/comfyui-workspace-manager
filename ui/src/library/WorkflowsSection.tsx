@@ -26,7 +26,8 @@ import {
 import { RecentFilesContext, WorkspaceContext } from "../WorkspaceContext";
 import { useT } from "../i18n/LanguageContext";
 import { Folder, Tag, Workflow } from "../types/dbTypes";
-import { formatTimestamp, insertWorkflowToCanvas, sortFileItem } from "../utils";
+import { insertWorkflowToCanvas, sortFileItem } from "../utils";
+import { formatDate } from "../utils/formatDate";
 import { app } from "../utils/comfyapp";
 import { openWorkflowsFolder } from "../Api";
 import { formatShortcut } from "../utils/formatShortcut";
@@ -81,7 +82,7 @@ function WorkflowCard({
   checked: boolean;
   onToggle: () => void;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { loadWorkflowID } = useContext(WorkspaceContext);
   const { setDraggingFile } = useContext(RecentFilesContext);
   const cover = flow.coverMediaPath || flow.latestImage || "";
@@ -124,7 +125,7 @@ function WorkflowCard({
       }
     },
   };
-  const date = formatTimestamp(flow.updateTime, true, false, "/");
+  const date = formatDate(flow.updateTime, lang);
 
   if (list) {
     return (
@@ -172,7 +173,7 @@ function WorkflowCard({
 
 export default function WorkflowsSection() {
   const { t, lang } = useT();
-  const { loadWorkflowID, loadNewWorkflow, curFlowID, openRoute } =
+  const { loadWorkflowID, loadNewWorkflow, curFlowID, openRoute, workflowsStamp } =
     useContext(WorkspaceContext);
   const [flows, setFlows] = useState<Workflow[]>([]);
   const [folders, setFolders] = useState<Folder[]>([]);
@@ -215,13 +216,16 @@ export default function WorkflowsSection() {
 
   useEffect(() => {
     refresh();
+  }, [refresh, workflowsStamp]);
+
+  useEffect(() => {
     userSettingsTable?.getSetting("shortcuts").then((res) => {
       const key =
         res?.openSpotlightSearch ||
         userSettingsTable?.defaultSettings.shortcuts.openSpotlightSearch;
       if (key) setShortcut(key);
     });
-  }, [refresh]);
+  }, []);
 
   // Drag a workflow card onto the canvas -> insert it (same as the old list).
   useEffect(() => {
