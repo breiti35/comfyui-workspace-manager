@@ -1,12 +1,20 @@
+import { MenuDivider, MenuItemOption, MenuOptionGroup } from "@chakra-ui/react";
 import { LibraryToolbar } from "../../library/primitives";
 import NsfwToggleButton from "../models-list-drawer/NsfwToggleButton";
 import {
   LibSearch,
-  ViewToggle,
+  ViewMenuGroup,
   type ModelsView,
 } from "../components/LibToolbarParts";
+import MoreMenu from "../../library/MoreMenu";
+import { prettyCategory } from "../modelFolders";
 import BaseModelPicker from "./BaseModelPicker";
-import { ALL_MODEL_TYPES, type MODEL_TYPE } from "./util/modelTypes";
+import {
+  MAIN_FILTER_TYPES,
+  MODEL_TYPE_TO_FOLDER_MAPPING,
+  OTHER_FILTER_TYPES,
+  type MODEL_TYPE,
+} from "./util/modelTypes";
 import { useT } from "../../i18n/LanguageContext";
 import type { TransKey } from "../../i18n/translations";
 
@@ -35,7 +43,10 @@ interface InstallToolbarProps {
   setView: (v: ModelsView) => void;
 }
 
-/** Werkzeugzeile: Suche, Typ-Chips, Basismodell, Sortierung, Ansicht. */
+const typeLabel = (type: MODEL_TYPE) =>
+  prettyCategory(MODEL_TYPE_TO_FOLDER_MAPPING[type]);
+
+/** Werkzeugzeile: Suche, Typ, Basismodell, Sortierung, NSFW, "Mehr". */
 export default function InstallToolbar({
   searchQuery,
   setSearchQuery,
@@ -52,6 +63,8 @@ export default function InstallToolbar({
   setView,
 }: InstallToolbarProps) {
   const { t } = useT();
+  const other =
+    modelType && OTHER_FILTER_TYPES.includes(modelType) ? modelType : "";
 
   return (
     <LibraryToolbar>
@@ -62,27 +75,32 @@ export default function InstallToolbar({
         placeholder={t("install.search.placeholder")}
       />
       <div className="lib-chips">
-        {[
-          { key: "", label: t("install.categoryAll") },
-          ...ALL_MODEL_TYPES.map((mt) => ({ key: mt as string, label: mt })),
-        ].map((c) => {
-          const on = (modelType ?? "") === c.key;
-          return (
-            <button
-              type="button"
-              key={c.key || "__all"}
-              className={"lib-chip" + (on ? " on" : "")}
-              aria-pressed={on}
-              onClick={() =>
-                onSelectModelType(
-                  c.key === "" ? undefined : (c.key as MODEL_TYPE),
-                )
-              }
-            >
-              {c.label}
-            </button>
-          );
-        })}
+        {[undefined, ...MAIN_FILTER_TYPES].map((type) => (
+          <button
+            type="button"
+            key={type ?? "__all"}
+            className={"lib-chip" + (modelType === type ? " on" : "")}
+            aria-pressed={modelType === type}
+            onClick={() => onSelectModelType(type)}
+          >
+            {type ? typeLabel(type) : t("install.categoryAll")}
+          </button>
+        ))}
+        <select
+          className={"lib-chip" + (other ? " on" : "")}
+          aria-label={t("install.typeOther")}
+          value={other}
+          onChange={(e) => onSelectModelType(e.target.value as MODEL_TYPE)}
+        >
+          <option value="" disabled>
+            {t("install.typeOther")}
+          </option>
+          {OTHER_FILTER_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {typeLabel(type)}
+            </option>
+          ))}
+        </select>
       </div>
       <span className="grow" />
       <BaseModelPicker value={baseModel} onChange={setBaseModel} />
@@ -98,20 +116,23 @@ export default function InstallToolbar({
           </option>
         ))}
       </select>
-      <select
-        className="lib-input"
-        aria-label={t("install.pageSize.label")}
-        value={pageSize}
-        onChange={(e) => setPageSize(Number(e.target.value))}
-      >
-        {PAGE_SIZE_OPTIONS.map((n) => (
-          <option key={n} value={n}>
-            {t("install.pageSize.label")} {n}
-          </option>
-        ))}
-      </select>
       <NsfwToggleButton />
-      <ViewToggle value={view} onChange={setView} />
+      <MoreMenu>
+        <MenuOptionGroup
+          type="radio"
+          title={t("install.pageSize.label")}
+          value={String(pageSize)}
+          onChange={(v) => setPageSize(Number(v))}
+        >
+          {PAGE_SIZE_OPTIONS.map((n) => (
+            <MenuItemOption key={n} value={String(n)}>
+              {n}
+            </MenuItemOption>
+          ))}
+        </MenuOptionGroup>
+        <MenuDivider />
+        <ViewMenuGroup value={view} onChange={setView} />
+      </MoreMenu>
     </LibraryToolbar>
   );
 }

@@ -9,6 +9,10 @@ import {
   setDockSectionEnabled,
   useDockSections,
 } from "../library/compact/dockSections";
+import {
+  setLibraryDockSide,
+  useLibraryDockSide,
+} from "../library/libraryState";
 
 const LABELS: Record<CompactSection, TransKey> = {
   live: "compact.nav.live",
@@ -20,12 +24,34 @@ const LABELS: Record<CompactSection, TransKey> = {
   settings: "library.nav.settings",
 };
 
-/** One switch per area of the docked bar; the last one on cannot be turned off. */
+/**
+ * Docked bar: which side it sits on, and one switch per area (the last one on
+ * cannot be turned off).
+ */
 export default function DockSectionsSetting() {
   const { t } = useT();
   const shown = useDockSections();
+  const side = useLibraryDockSide();
   return (
     <>
+      <Flex align={"center"} justify={"space-between"} gap={4} wrap={"wrap"}>
+        <Text fontWeight={500} fontSize={"sm"}>
+          {t("settings.dock.side")}
+        </Text>
+        <div className="lib-seg" role="group" aria-label={t("settings.dock.side")}>
+          {(["left", "right"] as const).map((s) => (
+            <button
+              key={s}
+              type="button"
+              className={side === s ? "on" : undefined}
+              aria-pressed={side === s}
+              onClick={() => setLibraryDockSide(s)}
+            >
+              {t(`settings.dock.side.${s}`)}
+            </button>
+          ))}
+        </div>
+      </Flex>
       <Text fontSize={"xs"} color={"gray.500"}>
         {t("settings.dock.help")}
       </Text>

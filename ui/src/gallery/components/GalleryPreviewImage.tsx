@@ -14,11 +14,11 @@ export function GalleryPreviewImage({ frames, isGenerating }: Props) {
   const hasFrames = frames.length > 0;
 
   return (
-    <Flex gap={4} h={"100%"} align={"stretch"}>
+    <Flex gap={4} minH={"100%"} align={"stretch"} wrap={"wrap"}>
       {/* Left: the finished preview image(s) from the Preview Image node, or a
           status hint. Nothing here is saved to disk or the db. */}
       <Flex
-        flex={1}
+        flex={"1 1 240px"}
         minW={0}
         direction={"column"}
         align={"center"}
@@ -35,12 +35,12 @@ export function GalleryPreviewImage({ frames, isGenerating }: Props) {
                 overflow={"hidden"}
                 border={"1px solid"}
                 borderColor={"rowBorderColor"}
-                maxW={"520px"}
+                maxW={"min(520px, 100%)"}
                 maxH={"60vh"}
               >
                 <Image
                   src={frame.url}
-                  maxW={"520px"}
+                  maxW={"100%"}
                   maxH={"60vh"}
                   w={"auto"}
                   objectFit={"contain"}
@@ -98,8 +98,8 @@ export function GalleryPreviewImage({ frames, isGenerating }: Props) {
           prompt, ...) so you can see - and re-tune - what produced the preview.
           MetadataForm with media=null reads the live graph via graphToPrompt. */}
       <Box
-        w={"380px"}
-        flexShrink={0}
+        flex={"0 1 380px"}
+        minW={0}
         overflowY={"auto"}
         borderLeft={"1px solid"}
         borderColor={"rowBorderColor"}

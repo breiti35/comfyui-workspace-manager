@@ -9,7 +9,6 @@ import {
   LibrarySelectionBar,
   LibraryToolbar,
 } from "../library/primitives";
-import { useLibrarySubLevel } from "../library/libraryContext";
 import { useLibraryIntent } from "../library/compact/libraryIntent";
 import {
   LibSearch,
@@ -114,9 +113,6 @@ export default function PromptLibraryModal(_props: Partial<Props>) {
   const [editing, setEditing] = useState<PromptRecipe | null | undefined>(
     undefined,
   );
-  const closeEditing = useCallback(() => setEditing(undefined), []);
-  // Esc backs out of the editor first, then closes the library.
-  useLibrarySubLevel("promptLibrary", editing !== undefined, closeEditing);
 
   // true when the library couldn't be read. Shown instead of the "empty
   // library" hint, and the "New" button is disabled - the store refuses
@@ -301,7 +297,10 @@ export default function PromptLibraryModal(_props: Partial<Props>) {
           </div>
         )}
       </div>
-      <LibraryFooter left={`${shown.length} / ${items.length}`} />
+      <LibraryFooter
+        left={`${shown.length} / ${items.length}`}
+        right={t("prompts.dockHint")}
+      />
     </div>
   );
 }

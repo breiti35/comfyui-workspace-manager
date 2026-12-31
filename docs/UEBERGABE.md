@@ -2,23 +2,28 @@
 
 ## Hier weitermachen (Stand 2026-12-31)
 
-**Oberfläche vereinfachen: Schritte 1 bis 3 fertig, 4 bis 7 offen** (alle angenommen), Plan und Befunde in
+**Oberfläche vereinfachen: alle 7 Schritte fertig**, Plan und Befunde in
 `docs/superpowers/plans/2026-12-31-ui-vereinfachung.md`. Lokal committet, noch nicht gepusht, keine neue Version.
+**Nächster Schritt:** Release (Version in `__init__.py` und `pyproject.toml`), nach Freigabe durch den User.
 
 | Fertig | Wo |
 |---|---|
-| Datenverlust: Knoten mit Entf gelöscht, Workflow gewechselt, keine Nachfrage (im Browser nachgestellt) | `utils/sameWorkflow.ts`, `utils/unsavedChanges.ts`, `leaveCurrent()`/`watchLoad()` in `App.tsx` |
-| Ein Menü „Datei“, Speichern-Knopf immer sichtbar, ein Namensdialog | `topbar/FileMenu.tsx`, `topbar/WorkflowDialogs.tsx`, `components/NameDialog.tsx` |
-| Deutsch nach Browsersprache, einheitliche Wörter; `tr()` für Texte außerhalb von React | `i18n/currentLang.ts` |
-| Totes entfernt (Reiter „Versions“, „Ordner immer oben“, Drei-Punkte-Menüs, `share/`, `spacejson/`) | |
-| Galerie-Bild geladen, dann F5: Graph hing an der Kennung aus dem Bild | `openFile()` in `App.tsx` |
+| 1–3: Totes entfernt, einheitliche Texte, ein Menü „Datei“, sicheres Erkennen von Änderungen | `topbar/FileMenu.tsx`, `utils/unsavedChanges.ts`, `leaveCurrent()`/`watchLoad()` in `App.tsx` |
+| 4: „In Workflow einfügen“, „Workflow öffnen“ | `model-manager/insertModel.ts`, `gallery/components/OpenWorkflowButton.tsx`, `loadFilePath()` in `App.tsx` |
+| 5: Werkzeugzeilen mit „Mehr“, LoRAs in einer Abfrage | `library/MoreMenu.tsx`, `library/workflowFilter.ts`, `install-models/util/modelTypes.ts` |
+| 6: angedockte Leiste, vorübergehendes Fenster | `library/dockNavigation.ts`, `library/useLibraryJump.ts`, `library/libraryState.ts` |
+| 7: Bildansicht, Galerie ohne Workflow, Prompt-Formular, Einstellungen | `gallery/`, `prompt-library/PromptEditor.tsx`, `settings/SettingsSection.tsx` |
 
-**Fallen:** Die Workflow-Kennung nie am lebenden Graphen ändern, immer mit richtiger Kennung neu laden (sonst holt
-ComfyUIs Rückgängig die alte zurück und Speichern trifft den falschen Workflow). Gewürfelte Seeds, Ansicht und
-Knoten-Reihenfolge zählen bewusst nicht als Änderung. Gesperrte Workflows fragen nie nach.
+**Fallen:** Die Workflow-Kennung nie am lebenden Graphen ändern, immer mit richtiger Kennung neu laden. Gewürfelte
+Seeds, Ansicht und Knoten-Reihenfolge zählen nicht als Änderung. Gesperrte Workflows fragen nie nach. Menüs in einem
+`Portal` brauchen `zIndex="popover"`, sonst liegen sie hinter der Bibliothek. Aus Bereichen heraus schließen mit
+`closeAll` (LibraryContext), nicht `resetRoutes`, sonst geht das Dock mit zu.
 
-**Geprüft:** ComfyUI 0.27.0 mit Frontend 1.45.20 (Port 8189, Testordner), 178 Frontend-Tests. **Nicht geprüft:** 0.49.0,
-RunPod, schwebende Leiste. Backend unverändert.
+**Bewusst anders / offen:** Galerie startet auch über die Seitenleiste mit „Dieser Workflow“, wenn einer offen ist
+(galerie-8). README-Bilder zeigen noch die alte Oberfläche.
+
+**Geprüft:** im Browser mit ComfyUI 0.27.0, Frontend 1.45.20 (Testordner per `--base-directory`), 193 Frontend-Tests.
+**Nicht geprüft:** Ziehen aus der angedockten Leiste, Frontend 1.55 und neuer, RunPod, schwebende Leiste. Backend unverändert.
 
 ### Stand v2.2.2 (2026-12-30)
 

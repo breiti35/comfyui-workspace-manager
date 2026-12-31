@@ -51,6 +51,35 @@ export const SECONDARY_MODEL_TYPES: ReadonlySet<MODEL_TYPE> = new Set<MODEL_TYPE
   "DoRA",
 ]);
 
+// The type filter of "Discover": three chips, the rest behind "More".
+export const MAIN_FILTER_TYPES: readonly MODEL_TYPE[] = [
+  "Checkpoint",
+  "LORA",
+  "Controlnet",
+];
+export const OTHER_FILTER_TYPES: readonly MODEL_TYPE[] = [
+  "TextualInversion",
+  "Upscaler",
+  "VAE",
+  "Hypernetwork",
+];
+
+/** A filter can stand for several Civitai types: "LoRAs" is all three kinds. */
+export function typesForFilter(type?: MODEL_TYPE): readonly MODEL_TYPE[] {
+  if (!type) return [];
+  return type === "LORA" ? ["LORA", ...SECONDARY_MODEL_TYPES] : [type];
+}
+
+/** Query string of a model search; Civitai takes `types` once per type. */
+export function civitModelsQuery(
+  type: MODEL_TYPE | undefined,
+  params: Record<string, string>,
+): string {
+  const query = new URLSearchParams(params);
+  typesForFilter(type).forEach((t) => query.append("types", t));
+  return query.toString();
+}
+
 // Reverse lookup, derived from MODEL_TYPE_TO_FOLDER_MAPPING instead of a
 // second hand-maintained table that could drift out of sync with it. Several
 // types can share one folder; only the primary type is used for the reverse

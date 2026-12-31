@@ -2,11 +2,10 @@ import { indexdb } from "../../../db-tables/indexdb";
 import { userSettingsTable } from "../../../db-tables/WorkspaceDB";
 import { getCivitBaseUrl } from "../../../utils/civitUtils";
 import type { CivitiModel } from "../../types";
-import { CACHE_EXPIRY_DAYS } from "./modelTypes";
+import { CACHE_EXPIRY_DAYS, civitModelsQuery } from "./modelTypes";
 import type { MODEL_TYPE } from "./modelTypes";
 
 type CivitModelQueryParams = {
-  types?: MODEL_TYPE;
   query?: string;
   limit?: string;
   nsfw?: string;
@@ -34,7 +33,6 @@ export async function getModelFromCivitAPi(
   const params: CivitModelQueryParams = {
     limit: String(limit),
   };
-  if (types) params.types = types;
   if (query) params.query = query;
   if (sort) params.sort = sort;
   if (baseModels) params.baseModels = baseModels;
@@ -49,7 +47,7 @@ export async function getModelFromCivitAPi(
     params.nsfw = "true";
   }
 
-  const queryString = new URLSearchParams(params).toString();
+  const queryString = civitModelsQuery(types, params);
   const baseUrl = await getCivitBaseUrl();
   // Cache key includes cursor + limit (both live in queryString), so each page
   // caches independently.

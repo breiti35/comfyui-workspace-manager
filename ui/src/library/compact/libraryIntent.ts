@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
-// "Open in library" from the compact bar: the bar undocks into the window and
+// "Open in library" from the compact bar: a window shows for the moment and
 // the target section picks the entry up once it is mounted and has loaded its
 // list. A tiny module-level hand-over, because the section mounts lazily and
 // may not exist yet when the bar asks for it.

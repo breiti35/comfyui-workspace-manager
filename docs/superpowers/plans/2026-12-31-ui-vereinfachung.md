@@ -1,6 +1,6 @@
 # Plan: Oberfläche vereinfachen (2026-12-31)
 
-**Status:** Alle 7 Schritte vom User angenommen. Schritte 1 bis 3 sind umgesetzt (2026-12-31), 4 bis 7 offen.
+**Status:** Alle 7 Schritte vom User angenommen. Alle sind umgesetzt (2026-12-31), Abweichungen stehen in der Übergabe.
 Grundlage der Befunde: Code und Screenshots.
 
 ## Kernproblem
@@ -58,7 +58,7 @@ Die Linie für alle Schritte: Erst Totes und Doppeltes weg, dann überall ein Wo
 - **Fällt weg:** Der Export als ZIP mit Vorschaubild entfällt, es gibt nur noch die JSON-Datei. Das Menü öffnet nicht mehr beim bloßen Überfahren. Sonst nichts.
 - **Befunde:** leiste-2, leiste-5, leiste-8, leiste-10, gesamt-10
 
-### 4. Gefundenes mit einem Klick benutzen
+### ✅ 4. Gefundenes mit einem Klick benutzen
 
 - Modelle: Ein Knopf "In Workflow einfügen" auf der Karte, der Detailseite und in der angedockten Leiste. Heute geht das nur durch Ziehen, und das steht nirgends. Das Fenster schließt sich danach, der neue Knoten ist ausgewählt. Ist schon ein passender Lade-Knoten ausgewählt, wird nur dessen Modell getauscht, die Verbindungen bleiben.
 - Galerie: "Laden" heißt "Workflow öffnen" und öffnet ohne erste Rückfrage einen neuen Workflow. "In aktuellen Workflow übernehmen" liegt in einem kleinen Menü daneben. Die Frage nach ungespeicherten Änderungen bleibt und bekommt ein "Abbrechen".
@@ -70,7 +70,7 @@ Die Linie für alle Schritte: Erst Totes und Doppeltes weg, dann überall ein Wo
 - **Fällt weg:** Nichts, das Ziehen bleibt. Das Übernehmen in den aktuellen Workflow liegt einen Klick tiefer. Jedes "Workflow öffnen" legt einen neuen Eintrag in der Liste an.
 - **Befunde:** modelle-1, galerie-1, galerie-2, gesamt-08
 
-### 5. Werkzeugzeilen entrümpeln: Suche, Filter, Sortierung, "Mehr"
+### ✅ 5. Werkzeugzeilen entrümpeln: Suche, Filter, Sortierung, "Mehr"
 
 Workflows, Installiert und Entdecken bekommen dieselbe Zeile in derselben Reihenfolge.
 - Workflows (22 auf 14 Bedienelemente): Sichtbar bleiben Suche mit Hinweis "Strg+P", Ordner, Sortierung und Neuer Workflow. "Zuletzt" wird ein Eintrag in der Ordnerauswahl. In "Mehr" kommen Importieren, Neuer Ordner, Auswählen, Speicherordner öffnen und die Ansicht.
@@ -84,7 +84,7 @@ Workflows, Installiert und Entdecken bekommen dieselbe Zeile in derselben Reihen
 - **Fällt weg:** Die Dinge in "Mehr" und seltene Modelltypen brauchen einen Klick mehr. "Zuletzt" lässt sich nicht mehr mit einem Ordner kombinieren. Nur LoCon oder nur DoRA zu filtern entfällt, der genaue Typ steht weiter auf der Karte.
 - **Befunde:** leiste-7, modelle-2, modelle-3, modelle-4, gesamt-10
 
-### 6. Angedockte Leiste verlässlich machen
+### ✅ 6. Angedockte Leiste verlässlich machen
 
 - Der Andock-Knopf öffnet die Bibliothek sofort angedockt. Heute färbt er sich bei geschlossener Bibliothek nur um.
 - "Galerie" und "Einstellungen" führen auch angedockt in den richtigen Bereich. Beim An- und Abdocken bleibt man im selben Bereich.
@@ -98,7 +98,7 @@ Workflows, Installiert und Entdecken bekommen dieselbe Zeile in derselben Reihen
 - **Fällt weg:** Nichts Wesentliches. Die Seite wechselt man nur noch über die Einstellungen, und die neue Zeile kostet etwas Höhe.
 - **Befunde:** gesamt-01, gesamt-02, leiste-1, leiste-6, gesamt-06, gesamt-08
 
-### 7. Lange Seiten kürzen: Wichtiges oben, Seltenes zugeklappt
+### ✅ 7. Lange Seiten kürzen: Wichtiges oben, Seltenes zugeklappt
 
 - Bildansicht: Oben zwei beschriftete Hauptknöpfe, "Workflow öffnen" und "Prompt speichern". Der Stern bleibt, Herunterladen, Titelbild und Entfernen kommen in "Mehr". Unten steht nur noch ein einzeiliger Bildstreifen, die Node-Liste ist zugeklappt.
 - Galerie: Die Überschrift ist immer "Galerie". Ohne offenen Workflow zeigt sie alle Bilder statt einer Sperre.

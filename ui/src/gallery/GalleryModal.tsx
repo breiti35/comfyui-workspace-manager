@@ -1,10 +1,12 @@
+import { Box, IconButton, Tooltip } from "@chakra-ui/react";
 import {
-  Box,
-  Flex,
-  IconButton,
-  Tooltip,
-} from "@chakra-ui/react";
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { mediaTable, workflowsTable } from "../db-tables/WorkspaceDB";
 import {
   IconArrowLeft,
@@ -41,13 +43,14 @@ import {
 import { useLibrarySubLevel } from "../library/libraryContext";
 import { useLibraryIntent } from "../library/compact/libraryIntent";
 
-export default function GalleryModal(_props: {
-  onclose?: () => void;
-}) {
+export default function GalleryModal(_props: { onclose?: () => void }) {
   const { t } = useT();
-  const { curFlowID, openRoute } = useContext(WorkspaceContext);
+  const { curFlowID } = useContext(WorkspaceContext);
   const [workflowName, setWorkflowName] = useState("");
-  const [section, setSection] = useState<GallerySection>("workflow");
+  const [chosenSection, setSection] = useState<GallerySection>("workflow");
+  // Without an open workflow there is nothing to filter by.
+  const section: GallerySection =
+    curFlowID == null && chosenSection === "workflow" ? "all" : chosenSection;
   const [curMedia, setCurMedia] = useState<Media | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [workflowMedia, setWorkflowMedia] = useState<Media[]>([]);
@@ -89,33 +92,34 @@ export default function GalleryModal(_props: {
     if (detailOpen && !curMedia) setDetailOpen(false);
   }, [detailOpen, curMedia]);
 
+  // The workflow can change while the gallery is open in the docked bar; a
+  // late answer for the previous one must not replace the lists.
+  const flowRef = useRef(curFlowID);
+  flowRef.current = curFlowID;
   const refreshLists = async () => {
-    if (curFlowID == null) return;
-    const media = await mediaTable?.listByWorkflowID(curFlowID);
-    setWorkflowMedia(media ?? []);
+    const media =
+      curFlowID == null ? [] : await mediaTable?.listByWorkflowID(curFlowID);
     const all = await mediaTable?.listAll();
+    if (flowRef.current !== curFlowID) return;
+    setWorkflowMedia(media ?? []);
     setAllMedia(
       (all ?? []).slice().sort((a, b) => b.createTime - a.createTime),
     );
-    return media;
-  };
-
-  const loadData = async () => {
-    const media = await refreshLists();
-    if (media?.length) {
-      setCurMedia(media[0]);
-    }
   };
 
   useEffect(() => {
-    loadData();
+    closeDetail();
+    exitSelect();
+    setWorkflowName("");
+    setWorkflowMedia([]);
+    refreshLists();
     curFlowID &&
       workflowsTable?.get(curFlowID).then((flow) => {
-        if (flow) {
+        if (flow && flowRef.current === curFlowID) {
           setWorkflowName(flow.name);
         }
       });
-  }, []);
+  }, [curFlowID]);
 
   // Attach to ComfyUI's existing WebSocket to surface "Preview Image" node
   // outputs (temp images) transiently. When a run also saves an output image,
@@ -131,34 +135,6 @@ export default function GalleryModal(_props: {
     setSection("preview");
     setDetailOpen(false);
   });
-
-  if (curFlowID == null) {
-    return (
-      <div className="lib-section">
-        <LibraryHeader title={t("gallery.sidebar.allImages")} />
-        <Flex
-          flex={1}
-          direction={"column"}
-          align={"center"}
-          justify={"center"}
-          gap={3}
-          p={8}
-          textAlign={"center"}
-        >
-          <Box maxW={"420px"} color={"var(--lib-text-2)"}>
-            {t("lib.gallery.empty")}
-          </Box>
-          <button
-            type="button"
-            className="lib-btn primary"
-            onClick={() => openRoute("recentFlows")}
-          >
-            {t("lib.toWorkflows")}
-          </button>
-        </Flex>
-      </div>
-    );
-  }
 
   const removeMedia = (id: string) => {
     setWorkflowMedia((prev) => prev.filter((m) => m.id !== id));
@@ -192,6 +168,7 @@ export default function GalleryModal(_props: {
     showDialog(
       t("gallery.bulk.removeText").replace("{n}", String(chosenIds.length)),
       [
+        { label: t("app.leave.cancel"), onClick: () => {} },
         {
           label: t("gallery.removeMediaDialog.confirm"),
           colorScheme: "red",
@@ -226,13 +203,6 @@ export default function GalleryModal(_props: {
     }
   };
 
-  const sectionTitle =
-    section === "workflow"
-      ? workflowName || t("gallery.sidebar.thisWorkflow")
-      : section === "all"
-        ? t("gallery.sidebar.allImages")
-        : t("gallery.sidebar.preview");
-
   return (
     <GalleryContext.Provider
       value={{
@@ -248,9 +218,15 @@ export default function GalleryModal(_props: {
     >
       <div className="lib-section">
         <LibraryHeader
-          title={sectionTitle}
+          title={t("library.nav.gallery")}
           subtitle={
-            section !== "preview" ? String(filteredList.length) : undefined
+            section === "preview" ? undefined : (
+              <span style={{ overflowWrap: "anywhere" }}>
+                {section === "workflow" && workflowName
+                  ? `${workflowName} · ${filteredList.length}`
+                  : filteredList.length}
+              </span>
+            )
           }
           back={
             detailOpen ? (
@@ -268,58 +244,83 @@ export default function GalleryModal(_props: {
         />
         {!detailOpen && (
           <LibraryToolbar>
-            <input
-              className="lib-input"
-              style={{ width: 300 }}
-              value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
-              placeholder={t("gallery.searchPlaceholder")}
-              aria-label={t("gallery.searchPlaceholder")}
-              disabled={section === "preview"}
-            />
-            <button
-              type="button"
-              className={"lib-btn" + (favOnly ? " fav" : "")}
-              aria-pressed={favOnly}
-              title={t("gallery.favOnlyTooltip")}
-              aria-label={t("gallery.favOnlyAria")}
-              disabled={section === "preview"}
-              onClick={() => setFavOnly((v) => !v)}
+            {section !== "preview" && (
+              <>
+                <input
+                  className="lib-input"
+                  style={{ width: 300, maxWidth: "100%" }}
+                  value={searchValue}
+                  onChange={(e) => setSearchValue(e.target.value)}
+                  placeholder={t("gallery.searchPlaceholder")}
+                  aria-label={t("gallery.searchPlaceholder")}
+                />
+                <button
+                  type="button"
+                  className={"lib-btn" + (favOnly ? " fav" : "")}
+                  aria-pressed={favOnly}
+                  title={t("gallery.favOnlyTooltip")}
+                  aria-label={t("gallery.favOnlyAria")}
+                  onClick={() => setFavOnly((v) => !v)}
+                >
+                  {favOnly ? (
+                    <IconStarFilled size={13} />
+                  ) : (
+                    <IconStar size={13} />
+                  )}
+                  {t("gallery.favOnly")}
+                </button>
+                <button
+                  type="button"
+                  className={"lib-btn" + (selectMode ? " fav" : "")}
+                  aria-pressed={selectMode}
+                  title={t("gallery.bulk.selectTooltip")}
+                  onClick={() =>
+                    selectMode ? exitSelect() : setSelectMode(true)
+                  }
+                >
+                  <IconCheckbox size={13} />
+                  {t("gallery.bulk.select")}
+                </button>
+              </>
+            )}
+            <div
+              className="lib-seg"
+              role="tablist"
+              style={{ flexWrap: "wrap", maxWidth: "100%" }}
             >
-              {favOnly ? <IconStarFilled size={13} /> : <IconStar size={13} />}
-              {t("gallery.favOnly")}
-            </button>
-            <button
-              type="button"
-              className={"lib-btn" + (selectMode ? " fav" : "")}
-              aria-pressed={selectMode}
-              title={t("gallery.bulk.selectTooltip")}
-              disabled={section === "preview"}
-              onClick={() => (selectMode ? exitSelect() : setSelectMode(true))}
-            >
-              <IconCheckbox size={13} />
-              {t("gallery.bulk.select")}
-            </button>
-            <div className="lib-seg" role="tablist">
               {(
                 [
-                  ["workflow", t("gallery.sidebar.thisWorkflow"), workflowMedia.length],
+                  [
+                    "workflow",
+                    t("gallery.sidebar.thisWorkflow"),
+                    workflowMedia.length,
+                  ],
                   ["all", t("gallery.sidebar.allImages"), allMedia.length],
-                  ["preview", t("gallery.sidebar.preview"), previewFrames.length],
+                  [
+                    "preview",
+                    t("gallery.sidebar.preview"),
+                    previewFrames.length,
+                  ],
                 ] as [GallerySection, string, number][]
-              ).map(([key, label, count]) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={section === key}
-                  className={section === key ? "on" : undefined}
-                  onClick={() => selectSection(key)}
-                >
-                  {label}
-                  {key === "preview" && isGenerating ? " ●" : count > 0 ? ` ${count}` : ""}
-                </button>
-              ))}
+              )
+                .filter(([key]) => key !== "workflow" || curFlowID != null)
+                .map(([key, label, count]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={section === key}
+                    className={section === key ? "on" : undefined}
+                    onClick={() => selectSection(key)}
+                  >
+                    {label}
+                    {key === "preview" && isGenerating
+                      ? " ●"
+                      : count > 0
+                        ? ` ${count}`
+                        : ""}
+                  </button>
+                ))}
             </div>
           </LibraryToolbar>
         )}
@@ -333,7 +334,8 @@ export default function GalleryModal(_props: {
                 type="button"
                 className="lib-btn"
                 disabled={
-                  visibleIds.length === 0 || allSelected(selectedIds, visibleIds)
+                  visibleIds.length === 0 ||
+                  allSelected(selectedIds, visibleIds)
                 }
                 onClick={() => setSelectedIds(new Set(visibleIds))}
               >
@@ -386,7 +388,12 @@ export default function GalleryModal(_props: {
           ) : detailOpen && curMedia ? (
             <GalleryCarouselImageViewer mediaList={filteredList} />
           ) : (
-            <GalleryGridView medias={filteredList} />
+            <GalleryGridView
+              medias={filteredList}
+              hint={
+                baseList.length === 0 ? t("gallery.notRecorded") : undefined
+              }
+            />
           )}
         </Box>
         <LibraryFooter
@@ -395,7 +402,6 @@ export default function GalleryModal(_props: {
               ? undefined
               : `${filteredList.length} / ${baseList.length}`
           }
-          right={workflowName}
         />
       </div>
     </GalleryContext.Provider>

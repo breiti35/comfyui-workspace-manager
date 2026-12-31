@@ -1,7 +1,7 @@
 import { getMetadataFromUrl } from "../../utils.ts";
 import { viewMediaUrl } from "../../../utils.ts";
 import { Media } from "../../../types/dbTypes.ts";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentProps } from "react";
 import {
   calcInputListRecursive,
   ImagePrompt,
@@ -12,7 +12,13 @@ import GalleryParams from "../GalleryParams.tsx";
 
 // Loads an image's generation parameters (from its embedded metadata, or the
 // live graph when no image is selected) and renders them read-only.
-export default function MetadataForm({ media }: { media: Media | null }) {
+export default function MetadataForm({
+  media,
+  layout,
+}: {
+  media: Media | null;
+  layout?: ComponentProps<typeof GalleryParams>["layout"];
+}) {
   const [calcInputList, setCalcInputList] = useState<PromptNodeInputItem[]>([]);
   const [imagePrompt, setImagePrompt] = useState<ImagePrompt>();
 
@@ -44,5 +50,7 @@ export default function MetadataForm({ media }: { media: Media | null }) {
     setCalcInputList(calcInputListRecursive(imagePrompt));
   }, [imagePrompt]);
 
-  return <GalleryParams inputList={calcInputList} media={media} />;
+  return (
+    <GalleryParams inputList={calcInputList} media={media} layout={layout} />
+  );
 }

@@ -1,12 +1,19 @@
-import { IconButton, Tooltip } from "@chakra-ui/react";
+import {
+  Box,
+  Button,
+  MenuDivider,
+  MenuItem,
+  Text,
+} from "@chakra-ui/react";
 import {
   IconDotsVertical,
+  IconFile,
   IconFolder,
+  IconFolderOpen,
   IconFolderPlus,
   IconListCheck,
   IconLock,
   IconPlus,
-  IconSearch,
 } from "@tabler/icons-react";
 import {
   useCallback,
@@ -32,12 +39,27 @@ import { app } from "../utils/comfyapp";
 import { openWorkflowsFolder } from "../Api";
 import { formatShortcut } from "../utils/formatShortcut";
 import MediaPreview from "../components/MediaPreview";
-import { LibSearch, ViewToggle, type ModelsView } from "../model-manager/components/LibToolbarParts";
-import ImportFlowsFileInput from "../RecentFilesDrawer/ImportFlowsFileInput";
+import { LibSearch, ViewMenuGroup, type ModelsView } from "../model-manager/components/LibToolbarParts";
+import ImportFlowsFileInput, {
+  type ImportFlowsHandle,
+} from "../RecentFilesDrawer/ImportFlowsFileInput";
 import MultipleSelectionOperation from "../RecentFilesDrawer/MultipleSelectionOperation";
 import WorkflowListItemActionButtons from "../RecentFilesDrawer/WorkflowListItemActionButtons";
 import FilesListFolderItemRightClickMenu from "../RecentFilesDrawer/FilesListFolderItemRightClickMenu";
-import { ESortTypes, sortTypeLocalStorageKey } from "../RecentFilesDrawer/types";
+import {
+  ESortTypes,
+  importMenuItemList,
+  sortTypeLocalStorageKey,
+} from "../RecentFilesDrawer/types";
+import { useDialog } from "../components/AlertDialogProvider";
+import { copyText } from "../utils/copyToClipboard";
+import MoreMenu from "./MoreMenu";
+import {
+  matchesFolderSel,
+  RECENT,
+  ROOT,
+  selectedFolderId,
+} from "./workflowFilter";
 import {
   LibraryFooter,
   LibraryHeader,
@@ -46,8 +68,6 @@ import {
 } from "./primitives";
 
 const VIEW_KEY = "CWM_WORKFLOWS_VIEW";
-const RECENT_DAYS = 7;
-const ROOT = "__root";
 const SORTS = [
   ESortTypes.RECENTLY_MODIFIED,
   ESortTypes.OLDEST_MODIFIED,
@@ -61,6 +81,37 @@ function readLS(key: string): string | null {
   } catch {
     return null;
   }
+}
+
+function FolderPathMessage({
+  text,
+  path,
+  copyLabel,
+  copiedLabel,
+  failedLabel,
+}: {
+  text: string;
+  path?: string;
+  copyLabel: string;
+  copiedLabel: string;
+  failedLabel: string;
+}) {
+  const [copied, setCopied] = useState<boolean | null>(null);
+  return (
+    <>
+      <Text mb={3}>{text}</Text>
+      {path && (
+        <>
+          <Box fontFamily="mono" fontSize="sm" wordBreak="break-all" mb={3}>
+            {path}
+          </Box>
+          <Button size="sm" onClick={async () => setCopied(await copyText(path))}>
+            {copied === null ? copyLabel : copied ? copiedLabel : failedLabel}
+          </Button>
+        </>
+      )}
+    </>
+  );
 }
 
 function WorkflowCard({
@@ -181,7 +232,6 @@ export default function WorkflowsSection() {
   const [loaded, setLoaded] = useState(false);
   const [query, setQuery] = useState("");
   const [folderSel, setFolderSel] = useState("");
-  const [recentOnly, setRecentOnly] = useState(false);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [sort, setSort] = useState<ESortTypes>(
     (readLS(sortTypeLocalStorageKey) as ESortTypes) ??
@@ -200,6 +250,9 @@ export default function WorkflowsSection() {
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [shortcut, setShortcut] = useState("Control+P");
+  const importRef = useRef<ImportFlowsHandle>(null);
+  const { showDialog } = useDialog();
+  const recentOnly = folderSel === RECENT;
 
   const refresh = useCallback(async () => {
     const [f, fo, tg] = await Promise.all([
@@ -290,8 +343,8 @@ export default function WorkflowsSection() {
 
   // Reset a filter that points to a folder which no longer exists.
   useEffect(() => {
-    if (folderSel && folderSel !== ROOT && loaded && !folderById.has(folderSel))
-      setFolderSel("");
+    const id = selectedFolderId(folderSel);
+    if (id && loaded && !folderById.has(id)) setFolderSel("");
   }, [folderSel, folderById, loaded]);
 
   const inFolder = useCallback(
@@ -309,11 +362,9 @@ export default function WorkflowsSection() {
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const since = Date.now() - RECENT_DAYS * 86400000;
+    const now = Date.now();
     const list = flows.filter((f) => {
-      if (folderSel === ROOT && f.parentFolderID) return false;
-      if (folderSel && folderSel !== ROOT && !inFolder(f, folderSel)) return false;
-      if (recentOnly && Math.max(f.updateTime, f.lastOpenedTime ?? 0) < since)
+      if (!matchesFolderSel(f, folderSel, (id) => inFolder(f, id), now))
         return false;
       if (activeTag && !f.tags?.includes(activeTag)) return false;
       if (!q) return true;
@@ -348,7 +399,7 @@ export default function WorkflowsSection() {
       [ESortTypes.OLDEST_MODIFIED]: t("drawer.sort.oldest"),
       [ESortTypes.AZ]: t("drawer.sort.az"),
       [ESortTypes.ZA]: t("drawer.sort.za"),
-      [ESortTypes.RECENTLY_OPENED]: t("drawer.sort.newest"),
+      [ESortTypes.RECENTLY_OPENED]: t("drawer.sort.recentlyOpened"),
     })[s];
 
   const onDelete = useCallback(
@@ -377,7 +428,36 @@ export default function WorkflowsSection() {
     }
   };
 
-  const selectedFolder = folderSel && folderSel !== ROOT ? folderById.get(folderSel) : undefined;
+  const selectedFolder = folderById.get(selectedFolderId(folderSel) ?? "");
+  // With "Recent" the sort is fixed; a stored "recently opened" stays visible.
+  const shownSort = recentOnly ? ESortTypes.RECENTLY_OPENED : sort;
+  const sortOptions = SORTS.includes(shownSort) ? SORTS : [...SORTS, shownSort];
+  const createFolder = async () => {
+    await foldersTable?.create({
+      name: t("drawer.newFolderName"),
+      parentFolderID: selectedFolder?.id,
+    });
+    refresh();
+  };
+  const openSaveFolder = async () => {
+    const failed = await openWorkflowsFolder();
+    if (!failed) return;
+    showDialog(
+      <FolderPathMessage
+        text={
+          failed.path
+            ? t("drawer.openSaveDirFailed")
+            : `${t("drawer.openSaveDirUnknown")}\n${failed.error ?? ""}`
+        }
+        path={failed.path}
+        copyLabel={t("drawer.copyPath")}
+        copiedLabel={t("drawer.pathCopied")}
+        failedLabel={t("common.copyFailed")}
+      />,
+      [{ label: t("drawer.dialogClose"), onClick: () => {} }],
+      { closeOnOverlayClick: false },
+    );
+  };
   const openFolderMenu = (e: MouseEvent<HTMLElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     setMenu({ x: r.left, y: r.bottom });
@@ -411,47 +491,49 @@ export default function WorkflowsSection() {
           title={t("drawer.title")}
           subtitle={String(flows.length)}
           actions={
-            <>
-              <ImportFlowsFileInput />
-              <Tooltip label={t("drawer.openSaveDir")}>
-                <IconButton
-                  aria-label={t("drawer.openSaveDir")}
-                  size="sm"
-                  icon={<IconFolder size={18} />}
-                  variant="ghost"
-                  onClick={() => openWorkflowsFolder()}
-                />
-              </Tooltip>
-              <button type="button" className="lib-btn primary" onClick={() => loadNewWorkflow({ parentFolderID: selectedFolder?.id })}>
-                <IconPlus size={16} />
-                {t("drawer.newWorkflow")}
-              </button>
-            </>
+            <button type="button" className="lib-btn primary" onClick={() => loadNewWorkflow({ parentFolderID: selectedFolder?.id })}>
+              <IconPlus size={16} />
+              {t("drawer.newWorkflow")}
+            </button>
           }
         />
+        <ImportFlowsFileInput ref={importRef} />
         <LibraryToolbar>
-          <LibSearch
-            value={query}
-            onChange={setQuery}
-            placeholder={t("drawer.searchPlaceholder")}
-          />
-          <button
-            type="button"
-            className="lib-btn"
-            title={t("drawer.quickSearchHint")}
-            onClick={() => openRoute("spotlightSearch")}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "minmax(0, 240px) auto",
+              gap: 4,
+              alignItems: "center",
+              maxWidth: "100%",
+            }}
           >
-            <IconSearch size={14} />
-            {t("drawer.quickSearch")}
-            <kbd className="lib-kbd">{formatShortcut(shortcut, lang)}</kbd>
-          </button>
+            <LibSearch
+              value={query}
+              onChange={setQuery}
+              placeholder={t("drawer.searchPlaceholder")}
+            />
+            <button
+              type="button"
+              className="lib-kbd"
+              style={{ background: "transparent", cursor: "pointer", height: 30, margin: 0 }}
+              title={t("drawer.quickSearchHint")}
+              aria-label={t("drawer.quickSearchHint")}
+              onClick={() => openRoute("spotlightSearch")}
+            >
+              {formatShortcut(shortcut, lang)}
+            </button>
+          </div>
           <select
             className="lib-input"
             value={folderSel}
             aria-label={t("drawer.folderFilter")}
+            title={recentOnly ? t("drawer.recentHint") : undefined}
+            style={{ maxWidth: "100%" }}
             onChange={(e) => setFolderSel(e.target.value)}
           >
             <option value="">{t("drawer.folderAll")}</option>
+            <option value={RECENT}>{t("drawer.recent")}</option>
             <option value={ROOT}>{t("drawer.folderRoot")}</option>
             {folderOptions.map((f) => (
               <option key={f.id} value={f.id}>
@@ -470,32 +552,6 @@ export default function WorkflowsSection() {
               <IconDotsVertical size={14} />
             </button>
           )}
-          <button
-            type="button"
-            className="lib-btn icon-sm"
-            aria-label={t("drawer.newFolder")}
-            title={t("drawer.newFolder")}
-            onClick={async () => {
-              await foldersTable?.create({
-                name: t("drawer.newFolderName"),
-                parentFolderID: selectedFolder?.id,
-              });
-              refresh();
-            }}
-          >
-            <IconFolderPlus size={14} />
-          </button>
-          <div className="lib-chips" role="group">
-            <button
-              type="button"
-              className={"lib-chip" + (recentOnly ? " on" : "")}
-              aria-pressed={recentOnly}
-              title={t("drawer.recentHint")}
-              onClick={() => setRecentOnly(!recentOnly)}
-            >
-              {t("drawer.recent")}
-            </button>
-          </div>
           {tags.length > 0 && (
             <div className="lib-chips" role="group">
               {tags.map((tg) => (
@@ -512,32 +568,45 @@ export default function WorkflowsSection() {
             </div>
           )}
           <span className="grow" />
-          {!multi && (
-            <button
-              type="button"
-              className="lib-btn"
-              aria-label={t("drawer.startMultiSelectAria")}
-              title={t("drawer.selectMultiple")}
-              onClick={() => setMulti(true)}
-            >
-              <IconListCheck size={14} />
-              {t("drawer.selectMultiple")}
-            </button>
-          )}
           <select
             className="lib-input"
-            value={sort}
+            value={shownSort}
             aria-label={t("prompts.sort")}
             disabled={recentOnly}
             onChange={(e) => onSort(e.target.value as ESortTypes)}
           >
-            {SORTS.map((s) => (
+            {sortOptions.map((s) => (
               <option key={s} value={s}>
                 {sortLabel(s)}
               </option>
             ))}
           </select>
-          <ViewToggle value={view} onChange={onView} />
+          <MoreMenu>
+            {importMenuItemList.map((item) => (
+              <MenuItem
+                key={item.type}
+                icon={item.type === "folder" ? <IconFolder size={16} /> : <IconFile size={16} />}
+                onClick={() => importRef.current?.open(item.type)}
+              >
+                {item.type === "folder"
+                  ? t("drawer.menu.importFolder")
+                  : t("drawer.menu.importWorkflows")}
+              </MenuItem>
+            ))}
+            <MenuItem icon={<IconFolderPlus size={16} />} onClick={createFolder}>
+              {t("drawer.newFolder")}
+            </MenuItem>
+            {!multi && (
+              <MenuItem icon={<IconListCheck size={16} />} onClick={() => setMulti(true)}>
+                {t("drawer.selectMultiple")}
+              </MenuItem>
+            )}
+            <MenuItem icon={<IconFolderOpen size={16} />} onClick={openSaveFolder}>
+              {t("drawer.openSaveDir")}
+            </MenuItem>
+            <MenuDivider />
+            <ViewMenuGroup value={view} onChange={onView} />
+          </MoreMenu>
         </LibraryToolbar>
         {draggingFile && !("type" in draggingFile) && (
           <div className="lib-wf-dropstrip" role="group" aria-label={t("drawer.dropToFolder")}>

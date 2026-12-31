@@ -13,7 +13,7 @@ import { ModelsList } from "./ModelsList";
 import { type ModelsListRespItem } from "../types";
 import { useUpdateModels } from "../hooks/useUpdateModels";
 import ModelDetailView from "./ModelDetailView";
-import ModelsPanelToolbar, { prettyCategory } from "./ModelsPanelToolbar";
+import ModelsPanelToolbar from "./ModelsPanelToolbar";
 import type { ModelsView } from "../components/LibToolbarParts";
 import {
   LibraryFooter,
@@ -26,7 +26,11 @@ import { indexdb } from "../../db-tables/indexdb";
 import { type Model } from "../../types/dbTypes";
 import ModelDropEventListener from "../topbar/ModelDropEventListener";
 import { MODELS_DB_SYNCED_EVENT, modelDbId } from "../syncModelsToDb";
-import { countByCategory, folderInCategory } from "../modelFolders";
+import {
+  countByCategory,
+  prettyCategory,
+  splitByCategory,
+} from "../modelFolders";
 import { useT } from "../../i18n/LanguageContext";
 import { useLibraryIntent } from "../../library/compact/libraryIntent";
 
@@ -129,19 +133,19 @@ const ModelsListPanelContent = forwardRef<ModelsListPanelHandle, Props>(
       [modelsList, dbModels],
     );
 
-    // filter by model type / search, sort, then optionally keep only favorites
-    const curModelList = useMemo(() => {
+    const searching = searchQuery.trim() !== "";
+
+    // search or sort, apply base model and favorites, then the type - so the
+    // hits the type hides can be counted
+    const { list: curModelList, others } = useMemo(() => {
       let res: ModelsListRespItem[] = [];
-      if (!searchQuery.length) {
-        res = modelsList
-          .filter((item) => folderInCategory(item.model_type, selectedModel))
-          .slice()
-          .sort(SORT_CMP[sortBy] ?? SORT_CMP.az);
+      if (!searching) {
+        res = modelsList.slice().sort(SORT_CMP[sortBy] ?? SORT_CMP.az);
       } else {
         const fuse = new Fuse(modelsListWithDBData, {
           keys: ["model_name", "db.modelName"],
         });
-        res = fuse.search(searchQuery).map((result) => result.item);
+        res = fuse.search(searchQuery.trim()).map((result) => result.item);
       }
       if (baseFilter) {
         res = res.filter(
@@ -153,10 +157,11 @@ const ModelsListPanelContent = forwardRef<ModelsListPanelHandle, Props>(
           isModelFavorite(item.model_name + "@" + item.model_type),
         );
       }
-      return res;
+      return splitByCategory(res, selectedModel);
     }, [
       selectedModel,
       modelsList,
+      searching,
       searchQuery,
       sortBy,
       favoritesOnly,
@@ -183,6 +188,14 @@ const ModelsListPanelContent = forwardRef<ModelsListPanelHandle, Props>(
     const viewKey = `${selectedModel}|${searchQuery}|${sortBy}|${favoritesOnly}|${baseFilter}`;
 
     const total = modelsList.length;
+    const filtering =
+      searching || !!baseFilter || favoritesOnly || selectedModel !== "";
+    const resetFilters = () => {
+      setSearchQuery("");
+      setBaseFilter("");
+      setFavoritesOnly(false);
+      setSelectedModel("");
+    };
     const detailName = detailItem
       ? (dbModels.get(modelDbId(detailItem))?.modelName ??
         detailItem.model_name)
@@ -268,8 +281,35 @@ const ModelsListPanelContent = forwardRef<ModelsListPanelHandle, Props>(
                   </button>
                 </div>
               )}
+              {!loading && !error && searching && others > 0 && (
+                <div className="lib-other-hits">
+                  <button
+                    type="button"
+                    className="lib-btn"
+                    onClick={() => setSelectedModel("")}
+                  >
+                    {others === 1
+                      ? t("models.list.otherTypesOne")
+                      : t("models.list.otherTypes").replace(
+                          "{count}",
+                          String(others),
+                        )}
+                  </button>
+                </div>
+              )}
               {!loading && !error && curModelList.length === 0 && (
-                <div className="lib-state">{t("compact.empty.models")}</div>
+                <div className="lib-state">
+                  <span>{t("compact.empty.models")}</span>
+                  {filtering && total > 0 && (
+                    <button
+                      type="button"
+                      className="lib-btn"
+                      onClick={resetFilters}
+                    >
+                      {t("models.list.resetFilters")}
+                    </button>
+                  )}
+                </div>
               )}
               <ModelsList
                 list={curModelList}

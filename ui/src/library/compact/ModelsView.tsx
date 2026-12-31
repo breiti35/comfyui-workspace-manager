@@ -1,6 +1,6 @@
 import { memo, useContext, useEffect, useMemo, useState } from "react";
 import { Spinner } from "@chakra-ui/react";
-import { IconCube } from "@tabler/icons-react";
+import { IconCube, IconPlus } from "@tabler/icons-react";
 import { useT } from "../../i18n/LanguageContext";
 import { CHECKPOINT_FOLDERS } from "../../model-manager/modelFolders";
 import { useUpdateModels } from "../../model-manager/hooks/useUpdateModels";
@@ -12,6 +12,12 @@ import {
   MODELS_DB_SYNCED_EVENT,
   modelDbId,
 } from "../../model-manager/syncModelsToDb";
+import {
+  loaderNodeType,
+  setModelDragData,
+} from "../../model-manager/insertModel";
+import { useInsertModel } from "../../model-manager/useInsertModel";
+import ModelDropEventListener from "../../model-manager/topbar/ModelDropEventListener";
 import { isNsfwBlurEligibleCategory } from "../../utils/civitUtils";
 import { NSFW_BLUR_FILTER } from "../../model-manager/components/CivitDetailShared";
 import { useInView } from "../../customHooks/useInView";
@@ -67,6 +73,8 @@ const ModelRow = memo(function ModelRow({
 }: RowProps) {
   const { t } = useT();
   const openInLibrary = useContext(OpenInLibraryContext);
+  const insert = useInsertModel();
+  const insertable = !!loaderNodeType(item.model_type);
   const { ref, inView } = useInView<HTMLDivElement>("200px");
   const [words, setWords] = useState<string[] | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -105,7 +113,19 @@ const ModelRow = memo(function ModelRow({
   const shown = words ? (expanded ? words : words.slice(0, VISIBLE_WORDS)) : [];
 
   return (
-    <div className="lib-cmp-row" ref={ref}>
+    <div
+      className="lib-cmp-row"
+      ref={ref}
+      draggable={insertable}
+      onDragStart={(e) => {
+        if (insertable)
+          setModelDragData(
+            e.dataTransfer,
+            item.model_type,
+            item.model_name + item.model_extension,
+          );
+      }}
+    >
       <div
         className={"lib-cmp-thumb" + (blurred ? " nsfw" : "")}
         onClick={blurred ? () => setRevealed(true) : undefined}
@@ -165,6 +185,17 @@ const ModelRow = memo(function ModelRow({
         )}
       </div>
       <div className="lib-cmp-acts">
+        {insertable && (
+          <button
+            type="button"
+            className="lib-btn icon-sm"
+            title={t("models.insert.action")}
+            aria-label={t("models.insert.action")}
+            onClick={() => insert(item)}
+          >
+            <IconPlus size={15} />
+          </button>
+        )}
         {words && words.length > 0 && (
           <CopyButton
             label={t("compact.copyAllWords")}
@@ -284,6 +315,7 @@ export default function ModelsView() {
           </button>
         </div>
       )}
+      <ModelDropEventListener />
     </CompactFrame>
   );
 }

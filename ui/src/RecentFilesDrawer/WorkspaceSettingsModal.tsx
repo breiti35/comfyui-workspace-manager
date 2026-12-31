@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { ShortcutSettings } from "../settings/ShortcutSettings";
 import TwoWaySyncSettings from "../settings/TwoWaySyncSettings";
 import CommonToggleSetting from "../settings/CommonToggleSetting";
@@ -17,7 +17,6 @@ export default function WorkspaceSettingsModal(_props: {
   onClose?: () => void;
 }) {
   const { t } = useT();
-  const [advOpen, setAdvOpen] = useState(false);
   useEffect(() => {
     // Settings are cached in memory (see UserSettingsTable); re-read them
     // once when the panel opens so changes from another tab show up.
@@ -54,10 +53,6 @@ export default function WorkspaceSettingsModal(_props: {
               <CivitaiApiKeySetting />
             </SettingsSection>
 
-            <SettingsSection title={t("settings.group.storage")}>
-              <SelectMyWorkflowsDir />
-            </SettingsSection>
-
             <SettingsSection title={t("settings.group.display")}>
               <CommonToggleSetting
                 settingKey={"hideCoverImage"}
@@ -67,11 +62,15 @@ export default function WorkspaceSettingsModal(_props: {
               <DarkModeSetting />
             </SettingsSection>
 
-            <SettingsSection title={t("settings.group.dock")}>
+            <SettingsSection collapsible title={t("settings.group.dock")}>
               <DockSectionsSetting />
             </SettingsSection>
 
-            <SettingsSection title={t("settings.group.saving")}>
+            <SettingsSection collapsible title={t("settings.group.storage")}>
+              <SelectMyWorkflowsDir />
+            </SettingsSection>
+
+            <SettingsSection collapsible title={t("settings.group.saving")}>
               <CommonNumberSetting
                 label={t("settings.maxChangelog")}
                 settingKey={"maximumChangelogNumber"}
@@ -84,28 +83,21 @@ export default function WorkspaceSettingsModal(_props: {
               />
             </SettingsSection>
 
-            <SettingsSection wide title={t("settings.group.shortcuts")}>
+            <SettingsSection
+              wide
+              collapsible
+              title={t("settings.group.shortcuts")}
+            >
               <ShortcutSettings />
             </SettingsSection>
 
-            <section className="lib-set-card wide">
-              <button
-                type="button"
-                className="lib-set-title"
-                aria-expanded={advOpen}
-                onClick={() => setAdvOpen((v) => !v)}
-              >
-                {t("settings.group.advanced")}
-                <span className="caret" aria-hidden>
-                  {advOpen ? "▲" : "▼"}
-                </span>
-              </button>
-              {advOpen && (
-                <div className="lib-set-body">
-                  <TwoWaySyncSettings />
-                </div>
-              )}
-            </section>
+            <SettingsSection
+              wide
+              collapsible
+              title={t("settings.group.advanced")}
+            >
+              <TwoWaySyncSettings />
+            </SettingsSection>
           </div>
         </div>
       </div>

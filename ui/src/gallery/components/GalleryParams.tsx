@@ -7,7 +7,6 @@ import {
   AccordionItem,
   AccordionPanel,
   Box,
-  Button,
   Flex,
   HStack,
   IconButton,
@@ -25,23 +24,19 @@ const fmt = (v: any): string =>
   Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v);
 
 // First scalar input matching a node-type pattern and one of the given names.
-function pick(
-  list: PromptNodeInputItem[],
-  ctRe: RegExp,
-  names: string[],
-): any {
+function pick(list: PromptNodeInputItem[], ctRe: RegExp, names: string[]): any {
   return list.find((i) => ctRe.test(i.classType) && names.includes(i.inputName))
     ?.inputValue;
 }
 
-function CopyButton({ value }: { value: string }) {
+function CopyButton({ value, label }: { value: string; label?: string }) {
   const { t } = useT();
   const [done, setDone] = useState(false);
   if (!value) return null;
   return (
-    <Tooltip label={done ? t("gallery.copied") : t("gallery.copy")}>
+    <Tooltip label={done ? t("gallery.copied") : label ?? t("gallery.copy")}>
       <IconButton
-        aria-label={t("gallery.copy")}
+        aria-label={label ?? t("gallery.copy")}
         size={"xs"}
         variant={"ghost"}
         icon={done ? <IconCheck size={13} /> : <IconCopy size={13} />}
@@ -111,14 +106,22 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function PromptBlock({ label, text }: { label: string; text: string }) {
+function PromptBlock({
+  label,
+  text,
+  copyLabel,
+}: {
+  label: string;
+  text: string;
+  copyLabel?: string;
+}) {
   return (
     <Box>
       <HStack justify={"space-between"} mb={1}>
         <Text fontSize={"xs"} color={"gray.500"}>
           {label}
         </Text>
-        <CopyButton value={text} />
+        <CopyButton value={text} label={copyLabel} />
       </HStack>
       <Box
         bg={"rowHoverBg"}
@@ -143,13 +146,16 @@ function PromptBlock({ label, text }: { label: string; text: string }) {
 
 // Read-only view of an image's generation parameters. Surfaces the essentials
 // (model, prompts, sampling, size, LoRAs) up top and keeps the full node dump
-// in a collapsed accordion - all display-only, no fake-editable controls.
+// in one collapsed row - all display-only, no fake-editable controls.
 export default function GalleryParams({
   inputList,
   media,
+  layout,
 }: {
   inputList: PromptNodeInputItem[];
   media?: Media | null;
+  /** places "Save prompt" and the parameters apart from each other */
+  layout?: (savePrompt: ReactNode, params: ReactNode) => JSX.Element;
 }) {
   const { t } = useT();
   const toast = useToast();
@@ -236,14 +242,6 @@ export default function GalleryParams({
     return groups;
   }, [inputList]);
 
-  if (inputList.length === 0) {
-    return (
-      <Text fontSize={"sm"} color={"gray.500"}>
-        {t("gallery.noMetadata")}
-      </Text>
-    );
-  }
-
   const hasPrompt =
     essentials.positive !== "" ||
     essentials.negative !== "" ||
@@ -297,140 +295,164 @@ export default function GalleryParams({
     });
   };
 
+  const saveButton = (
+    <button
+      type="button"
+      className={"lib-btn" + (layout ? " primary" : "")}
+      style={hasPrompt ? undefined : { opacity: 0.5, cursor: "default" }}
+      disabled={!hasPrompt}
+      title={hasPrompt ? undefined : t("gallery.noPrompt")}
+      onClick={saveToLibrary}
+    >
+      {saved ? <IconCheck size={14} /> : <IconBookmark size={14} />}
+      {saved ? t("prompts.saved") : t("prompts.saveToLibrary")}
+    </button>
+  );
+
+  const params =
+    inputList.length === 0 ? (
+      <Text fontSize={"sm"} color={"gray.500"}>
+        {t("gallery.noMetadata")}
+      </Text>
+    ) : (
+      <Flex direction={"column"} gap={3}>
+        {essentials.model && (
+          <Section title={t("gallery.section.model")}>
+            <Text fontSize={"sm"} fontFamily={"mono"} wordBreak={"break-word"}>
+              {fmt(essentials.model)}
+            </Text>
+          </Section>
+        )}
+
+        {hasPrompt && (
+          <Section title={t("gallery.section.prompt")}>
+            <Flex direction={"column"} gap={3}>
+              {essentials.generic.length > 0 ? (
+                essentials.generic.map((text, i) => (
+                  <PromptBlock
+                    key={i}
+                    label={`${t("gallery.section.prompt")} ${i + 1}`}
+                    text={text}
+                  />
+                ))
+              ) : (
+                <>
+                  <PromptBlock
+                    label={t("gallery.positive")}
+                    copyLabel={t("prompts.copyPositive")}
+                    text={essentials.positive}
+                  />
+                  {essentials.negative !== "" && (
+                    <PromptBlock
+                      label={t("gallery.negative")}
+                      copyLabel={t("prompts.copyNegative")}
+                      text={essentials.negative}
+                    />
+                  )}
+                </>
+              )}
+            </Flex>
+          </Section>
+        )}
+
+        {essentials.hasSampling && (
+          <Section title={t("gallery.section.sampling")}>
+            <KV label={"Seed"} value={fmt(essentials.seed)} copy />
+            <KV
+              label={t("compact.param.steps")}
+              value={fmt(essentials.steps)}
+            />
+            <KV label={"CFG"} value={fmt(essentials.cfg)} />
+            <KV label={"Sampler"} value={fmt(essentials.sampler)} />
+            <KV label={"Scheduler"} value={fmt(essentials.scheduler)} />
+            <KV label={"Denoise"} value={fmt(essentials.denoise)} />
+            <KV
+              label={t("gallery.size")}
+              value={
+                essentials.width && essentials.height
+                  ? `${fmt(essentials.width)} × ${fmt(essentials.height)}`
+                  : ""
+              }
+            />
+          </Section>
+        )}
+
+        {essentials.loras.length > 0 && (
+          <Section title={t("gallery.section.loras")}>
+            <Flex direction={"column"} gap={1}>
+              {essentials.loras.map((l, i) => (
+                <Text key={i} fontSize={"xs"} fontFamily={"mono"}>
+                  {l}
+                </Text>
+              ))}
+            </Flex>
+          </Section>
+        )}
+
+        <Accordion allowToggle>
+          <AccordionItem border={"none"}>
+            <AccordionButton px={0} py={1}>
+              <Box
+                flex={1}
+                textAlign={"left"}
+                fontSize={"xs"}
+                textTransform={"uppercase"}
+                letterSpacing={"wider"}
+                color={"gray.500"}
+              >
+                {t("gallery.section.allNodes")}
+              </Box>
+              <AccordionIcon />
+            </AccordionButton>
+            <AccordionPanel px={0} pb={0}>
+              <Accordion allowMultiple>
+                {nodeGroups.map((g) => (
+                  <AccordionItem
+                    key={g[0].nodeID}
+                    border={"1px solid"}
+                    borderColor={"rowBorderColor"}
+                    borderRadius={"md"}
+                    mb={1}
+                  >
+                    <AccordionButton px={3} py={2}>
+                      <Box
+                        flex={1}
+                        textAlign={"left"}
+                        fontSize={"sm"}
+                        fontWeight={600}
+                        noOfLines={1}
+                      >
+                        {g[0].classType}
+                        <Text as={"span"} color={"gray.500"} fontWeight={400}>
+                          {" #"}
+                          {g[0].nodeID}
+                        </Text>
+                      </Box>
+                      <AccordionIcon />
+                    </AccordionButton>
+                    <AccordionPanel px={3} pb={3} pt={0}>
+                      {g.map((inp) => (
+                        <KV
+                          key={inp.inputName}
+                          label={inp.inputName}
+                          value={fmt(inp.inputValue)}
+                        />
+                      ))}
+                    </AccordionPanel>
+                  </AccordionItem>
+                ))}
+              </Accordion>
+            </AccordionPanel>
+          </AccordionItem>
+        </Accordion>
+      </Flex>
+    );
+
+  if (layout) return layout(saveButton, params);
   return (
     <Flex direction={"column"} gap={3}>
-      {hasPrompt && (
-        <Flex justify={"flex-end"}>
-          <Button
-            size={"xs"}
-            variant={"outline"}
-            colorScheme={"blue"}
-            leftIcon={
-              saved ? <IconCheck size={14} /> : <IconBookmark size={14} />
-            }
-            onClick={saveToLibrary}
-          >
-            {saved ? t("prompts.saved") : t("prompts.saveToLibrary")}
-          </Button>
-        </Flex>
-      )}
-
-      {essentials.model && (
-        <Section title={t("gallery.section.model")}>
-          <Text fontSize={"sm"} fontFamily={"mono"} wordBreak={"break-word"}>
-            {fmt(essentials.model)}
-          </Text>
-        </Section>
-      )}
-
-      {hasPrompt && (
-        <Section title={t("gallery.section.prompt")}>
-          <Flex direction={"column"} gap={3}>
-            {essentials.generic.length > 0 ? (
-              essentials.generic.map((text, i) => (
-                <PromptBlock
-                  key={i}
-                  label={`${t("gallery.section.prompt")} ${i + 1}`}
-                  text={text}
-                />
-              ))
-            ) : (
-              <>
-                <PromptBlock
-                  label={t("gallery.positive")}
-                  text={essentials.positive}
-                />
-                {essentials.negative !== "" && (
-                  <PromptBlock
-                    label={t("gallery.negative")}
-                    text={essentials.negative}
-                  />
-                )}
-              </>
-            )}
-          </Flex>
-        </Section>
-      )}
-
-      {essentials.hasSampling && (
-        <Section title={t("gallery.section.sampling")}>
-          <KV label={"Seed"} value={fmt(essentials.seed)} copy />
-          <KV label={t("compact.param.steps")} value={fmt(essentials.steps)} />
-          <KV label={"CFG"} value={fmt(essentials.cfg)} />
-          <KV label={"Sampler"} value={fmt(essentials.sampler)} />
-          <KV label={"Scheduler"} value={fmt(essentials.scheduler)} />
-          <KV label={"Denoise"} value={fmt(essentials.denoise)} />
-          <KV
-            label={t("gallery.size")}
-            value={
-              essentials.width && essentials.height
-                ? `${fmt(essentials.width)} × ${fmt(essentials.height)}`
-                : ""
-            }
-          />
-        </Section>
-      )}
-
-      {essentials.loras.length > 0 && (
-        <Section title={t("gallery.section.loras")}>
-          <Flex direction={"column"} gap={1}>
-            {essentials.loras.map((l, i) => (
-              <Text key={i} fontSize={"xs"} fontFamily={"mono"}>
-                {l}
-              </Text>
-            ))}
-          </Flex>
-        </Section>
-      )}
-
-      <Box>
-        <Text
-          fontSize={"xs"}
-          textTransform={"uppercase"}
-          letterSpacing={"wider"}
-          color={"gray.500"}
-          mb={2}
-        >
-          {t("gallery.section.allNodes")}
-        </Text>
-        <Accordion allowMultiple>
-          {nodeGroups.map((g) => (
-            <AccordionItem
-              key={g[0].nodeID}
-              border={"1px solid"}
-              borderColor={"rowBorderColor"}
-              borderRadius={"md"}
-              mb={1}
-            >
-              <AccordionButton px={3} py={2}>
-                <Box
-                  flex={1}
-                  textAlign={"left"}
-                  fontSize={"sm"}
-                  fontWeight={600}
-                  noOfLines={1}
-                >
-                  {g[0].classType}
-                  <Text as={"span"} color={"gray.500"} fontWeight={400}>
-                    {" #"}
-                    {g[0].nodeID}
-                  </Text>
-                </Box>
-                <AccordionIcon />
-              </AccordionButton>
-              <AccordionPanel px={3} pb={3} pt={0}>
-                {g.map((inp) => (
-                  <KV
-                    key={inp.inputName}
-                    label={inp.inputName}
-                    value={fmt(inp.inputValue)}
-                  />
-                ))}
-              </AccordionPanel>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </Box>
+      {hasPrompt && <Flex justify={"flex-end"}>{saveButton}</Flex>}
+      {params}
     </Flex>
   );
 }

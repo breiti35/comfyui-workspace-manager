@@ -23,23 +23,13 @@ import { useInView } from "../../customHooks/useInView";
 import { isModelFavorite, toggleModelFavorite } from "./modelFavorites";
 import { useT } from "../../i18n/LanguageContext";
 import { NSFW_BLUR_FILTER } from "../components/CivitDetailShared";
-
+import { loaderNodeType, setModelDragData } from "../insertModel";
+import { useInsertModel } from "../useInsertModel";
 
 interface Props {
   data: ModelsListRespItem;
   onOpenDetail: (data: ModelsListRespItem) => void;
 }
-
-const MODEL_TYPE_TO_NODE_MAPPING: Record<string, string> = {
-  checkpoints: "CheckpointLoaderSimple",
-  vae: "VAELoader",
-  loras: "LoraLoader",
-  controlnet: "ControlNetLoader",
-  upscale_models: "UpscaleModelLoader",
-  diffusion_models: "UNETLoader",
-  unet: "UNETLoader",
-  unet_gguf: "UnetLoaderGGUF",
-};
 
 // Short type badge (like the reference's "CKPT").
 const TYPE_ABBR: Record<string, string> = {
@@ -74,6 +64,7 @@ export function ModelItem({ data, onOpenDetail }: Props) {
   const [model, setModel] = useState<Model>();
   const [isFav, setIsFav] = useState(false);
   const toast = useToast();
+  const insert = useInsertModel();
 
   useEffect(() => {
     setIsFav(isModelFavorite(data.model_name + "@" + data.model_type));
@@ -179,14 +170,12 @@ export function ModelItem({ data, onOpenDetail }: Props) {
   };
 
   const handleDragStart = (e: DragEvent<HTMLDivElement>) => {
-    const nodeType = MODEL_TYPE_TO_NODE_MAPPING[data.model_type];
-    if (!nodeType) return;
-    e.dataTransfer.setData("eventName", "WorkspaceManagerAddNode");
-    e.dataTransfer.setData(
-      "modelRelativePath",
+    if (!loaderNodeType(data.model_type)) return;
+    setModelDragData(
+      e.dataTransfer,
+      data.model_type,
       data.model_name + data.model_extension,
     );
-    e.dataTransfer.setData("nodeType", nodeType);
     // The library window and its shade cover the canvas, so no drop ever
     // reached it. Let the drag through them (deferred: Chrome cancels a drag
     // whose source changes during dragstart).
@@ -334,6 +323,20 @@ export function ModelItem({ data, onOpenDetail }: Props) {
               }}
             >
               {t("models.item.reveal")}
+            </button>
+          </div>
+        )}
+        {loaderNodeType(data.model_type) && (
+          <div className="dl wide">
+            <button
+              type="button"
+              className="lib-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                insert(data);
+              }}
+            >
+              {t("models.insert.action")}
             </button>
           </div>
         )}

@@ -12,6 +12,7 @@ import { WorkspaceContext } from "../WorkspaceContext";
 import { useT } from "../i18n/LanguageContext";
 import type { TransKey } from "../i18n/translations";
 import type { LibrarySection } from "./libraryContext";
+import { leaveLibrarySection } from "./libraryState";
 
 interface Entry {
   section: LibrarySection;
@@ -90,7 +91,9 @@ export default function LibrarySidebar({
                 aria-current={isActive ? "page" : undefined}
                 title={narrow ? t(e.label) : undefined}
                 aria-label={narrow ? t(e.label) : undefined}
-                onClick={() => openRoute(e.section)}
+                onClick={() => {
+                  if (!isActive) leaveLibrarySection(() => openRoute(e.section));
+                }}
               >
                 <span className="tab" />
                 {narrow && <span className="ico">{e.icon}</span>}

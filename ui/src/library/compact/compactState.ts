@@ -56,6 +56,9 @@ export function setCompactSection(s: CompactSection) {
   }
   emit();
 }
+export function getCompactSection(): CompactSection {
+  return section;
+}
 export function useCompactSection(): CompactSection {
   return useSyncExternalStore(subscribe, () => section);
 }

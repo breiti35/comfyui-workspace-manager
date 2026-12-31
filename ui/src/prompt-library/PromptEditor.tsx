@@ -1,6 +1,14 @@
-import { IconArrowLeft, IconTrash } from "@tabler/icons-react";
-import { useState } from "react";
+import {
+  IconArrowLeft,
+  IconChevronDown,
+  IconChevronRight,
+  IconTrash,
+} from "@tabler/icons-react";
+import { useContext, useEffect, useState } from "react";
+import { useDialog } from "../components/AlertDialogProvider";
 import { useT } from "../i18n/LanguageContext";
+import { LibraryContext, useLibrarySubLevel } from "../library/libraryContext";
+import { setLibraryLeaveGuard } from "../library/libraryState";
 import { LibraryHeader } from "../library/primitives";
 import type { PromptRecipe } from "./promptsStore";
 
@@ -37,6 +45,59 @@ export default function PromptEditor({
   const [cfg, setCfg] = useState(value?.cfg ?? "");
   const [seed, setSeed] = useState(value?.seed ?? "");
   const [size, setSize] = useState(value?.size ?? "");
+  // Editing: show the further fields right away when one of them is in use.
+  const [moreOpen, setMoreOpen] = useState(() =>
+    [model, loras, sampler, scheduler, steps, cfg, seed, size].some(Boolean),
+  );
+
+  const { showDialog } = useDialog();
+  const draft = JSON.stringify([
+    name,
+    tags,
+    positive,
+    negative,
+    model,
+    loras,
+    sampler,
+    scheduler,
+    steps,
+    cfg,
+    seed,
+    size,
+  ]);
+  const [initialDraft] = useState(draft);
+
+  /** Runs `leave`, after asking when typed input would be lost. */
+  const guard = (leave: () => void) => {
+    if (draft === initialDraft) return leave();
+    showDialog(t("prompts.discardText"), [
+      { label: t("app.leave.cancel"), onClick: () => {} },
+      { label: t("app.leave.discard"), colorScheme: "red", onClick: leave },
+    ]);
+  };
+  const guarded = (leave: () => void) => () => guard(leave);
+  const cancel = guarded(onCancel);
+  // Sidebar, dock button and topbar take the form away as well.
+  useEffect(() => {
+    setLibraryLeaveGuard(guard);
+    return () => setLibraryLeaveGuard(null);
+  });
+  // Esc backs out of the editor first, then closes the library.
+  useLibrarySubLevel("promptLibrary", true, cancel);
+  const library = useContext(LibraryContext);
+
+  const confirmDelete = () =>
+    showDialog(
+      t("prompts.deleteConfirm").replace("{name}", () => value?.name ?? ""),
+      [
+        { label: t("app.leave.cancel"), onClick: () => {} },
+        {
+          label: t("prompts.delete"),
+          colorScheme: "red",
+          onClick: () => onDelete?.(),
+        },
+      ],
+    );
 
   const submit = () => {
     onSave({
@@ -92,7 +153,10 @@ export default function PromptEditor({
   );
 
   return (
-    <>
+    // The X of the header closes the form too, so it asks like "back" does.
+    <LibraryContext.Provider
+      value={{ ...library, closeAll: guarded(library.closeAll) }}
+    >
       <LibraryHeader
         title={value ? t("prompts.editTitle") : t("prompts.newTitle")}
         back={
@@ -100,7 +164,7 @@ export default function PromptEditor({
             <button
               type="button"
               className="lib-btn sm"
-              onClick={onCancel}
+              onClick={cancel}
               aria-label={t("prompts.back")}
             >
               <IconArrowLeft size={14} />
@@ -116,7 +180,7 @@ export default function PromptEditor({
                 className="lib-btn icon"
                 title={t("prompts.delete")}
                 aria-label={t("prompts.delete")}
-                onClick={onDelete}
+                onClick={confirmDelete}
               >
                 <IconTrash size={16} />
               </button>
@@ -129,35 +193,48 @@ export default function PromptEditor({
       />
       <div className="lib-edit">
         <div className="lib-edit-in">
-          <div className="lib-fields wide">
-            {field(t("prompts.field.name"), name, setName)}
-            {field(
-              t("prompts.field.tags"),
-              tags,
-              setTags,
-              t("prompts.field.tagsPlaceholder"),
-            )}
-          </div>
+          {field(t("prompts.field.name"), name, setName)}
           {area(t("prompts.field.positive"), positive, setPositive, 5)}
           {area(t("prompts.field.negative"), negative, setNegative, 3)}
-          <h2>{t("prompts.section.recipe")}</h2>
-          <div className="lib-fields narrow">
-            {field(t("prompts.field.model"), model, setModel)}
-            {field(
-              t("prompts.field.loras"),
-              loras,
-              setLoras,
-              t("prompts.field.tagsPlaceholder"),
+          {field(
+            t("prompts.field.tags"),
+            tags,
+            setTags,
+            t("prompts.field.tagsPlaceholder"),
+          )}
+          <button
+            type="button"
+            className="lib-btn"
+            style={{ alignSelf: "flex-start" }}
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((v) => !v)}
+          >
+            {moreOpen ? (
+              <IconChevronDown size={14} />
+            ) : (
+              <IconChevronRight size={14} />
             )}
-            {field(t("prompts.field.sampler"), sampler, setSampler)}
-            {field(t("prompts.field.scheduler"), scheduler, setScheduler)}
-            {field(t("prompts.field.steps"), String(steps), setSteps)}
-            {field(t("prompts.field.cfg"), String(cfg), setCfg)}
-            {field(t("prompts.field.seed"), String(seed), setSeed)}
-            {field(t("prompts.field.size"), size, setSize)}
-          </div>
+            {t("prompts.section.recipe")}
+          </button>
+          {moreOpen && (
+            <div className="lib-fields narrow">
+              {field(t("prompts.field.model"), model, setModel)}
+              {field(
+                t("prompts.field.loras"),
+                loras,
+                setLoras,
+                t("prompts.field.tagsPlaceholder"),
+              )}
+              {field(t("prompts.field.sampler"), sampler, setSampler)}
+              {field(t("prompts.field.scheduler"), scheduler, setScheduler)}
+              {field(t("prompts.field.steps"), String(steps), setSteps)}
+              {field(t("prompts.field.cfg"), String(cfg), setCfg)}
+              {field(t("prompts.field.seed"), String(seed), setSeed)}
+              {field(t("prompts.field.size"), size, setSize)}
+            </div>
+          )}
           <div className="lib-edit-foot">
-            <button type="button" className="lib-btn" onClick={onCancel}>
+            <button type="button" className="lib-btn" onClick={cancel}>
               {t("prompts.cancel")}
             </button>
             <button type="button" className="lib-btn primary" onClick={submit}>
@@ -166,6 +243,6 @@ export default function PromptEditor({
           </div>
         </div>
       </div>
-    </>
+    </LibraryContext.Provider>
   );
 }

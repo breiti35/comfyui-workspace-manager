@@ -3,7 +3,6 @@ import { useContext } from "react";
 import { GalleryContext } from "../GalleryContext";
 import {
   Box,
-  Button,
   Flex,
   HStack,
   IconButton,
@@ -24,10 +23,10 @@ import {
 } from "../galleryFavorites";
 import { Media } from "../../types/dbTypes";
 import { mediaTable } from "../../db-tables/WorkspaceDB";
-import { WorkspaceContext } from "../../WorkspaceContext";
 import { useDialog } from "../../components/AlertDialogProvider";
 import MediaPreview from "../../components/MediaPreview";
 import { useT } from "../../i18n/LanguageContext";
+import { OpenWorkflowButton } from "./OpenWorkflowButton";
 
 interface GalleryMediaItemProps {
   media: Media;
@@ -36,7 +35,7 @@ interface GalleryMediaItemProps {
 }
 
 // Rich gallery tile: image fills a rounded, house-style cell; the actions
-// (Laden / Herunterladen / Entfernen) reveal on hover instead of a permanent
+// (open workflow / download / remove) reveal on hover instead of a permanent
 // button row. Click opens the detail view.
 export default function GalleryMediaItem({
   media,
@@ -44,33 +43,19 @@ export default function GalleryMediaItem({
   onDeleted,
 }: GalleryMediaItemProps) {
   const { t } = useT();
-  const { curFlowID, loadFilePath } = useContext(WorkspaceContext);
   const { showDialog } = useDialog();
   const isFav = useGalleryFavorites().has(media.id);
   const { selectMode, selectedIds, toggleSelect } = useContext(GalleryContext);
   const isSelected = selectMode && selectedIds.has(media.id);
-  if (media.localPath == null || curFlowID == null) {
+  if (media.localPath == null) {
     return null;
   }
 
   const localPath = media.localPath;
 
-  const onLoad = () =>
-    showDialog(t("gallery.loadWorkflowDialog.title"), [
-      {
-        label: t("gallery.loadWorkflowDialog.newWorkflow"),
-        onClick: () => loadFilePath(localPath),
-        colorScheme: "blue",
-      },
-      {
-        label: t("gallery.loadWorkflowDialog.overwrite"),
-        onClick: () => loadFilePath(localPath, true),
-        colorScheme: "red",
-      },
-    ]);
-
   const onDelete = () =>
     showDialog(t("gallery.removeMediaDialog.text"), [
+      { label: t("app.leave.cancel"), onClick: () => {} },
       {
         label: t("gallery.removeMediaDialog.confirm"),
         colorScheme: "red",
@@ -152,10 +137,7 @@ export default function GalleryMediaItem({
           />
         </Tooltip>
         <Tooltip label={t("gallery.download")}>
-          <Link
-            href={viewMediaUrl(localPath)}
-            download={localPath}
-          >
+          <Link href={viewMediaUrl(localPath)} download={localPath}>
             <IconButton
               aria-label={t("gallery.download")}
               size={"sm"}
@@ -179,7 +161,7 @@ export default function GalleryMediaItem({
         </Tooltip>
       </HStack>
 
-      {/* Dateiname + „Laden" unten, auf Hover */}
+      {/* file name and "open workflow" at the bottom, on hover */}
       <Flex
         display={selectMode ? "none" : undefined}
         position={"absolute"}
@@ -192,6 +174,7 @@ export default function GalleryMediaItem({
         bgGradient={"linear(to-t, blackAlpha.800, transparent)"}
         opacity={0}
         _groupHover={{ opacity: 1 }}
+        _focusWithin={{ opacity: 1 }}
         transition={"opacity 0.12s"}
       >
         <Tooltip label={localPath}>
@@ -199,19 +182,9 @@ export default function GalleryMediaItem({
             {localPath}
           </Text>
         </Tooltip>
-        <Button
-          alignSelf={"flex-start"}
-          size={"xs"}
-          bg={"var(--lib-amber)"}
-          color={"var(--lib-on-amber)"}
-          _hover={{ bg: "var(--lib-amber)" }}
-          onClick={(e) => {
-            e.stopPropagation();
-            onLoad();
-          }}
-        >
-          {t("gallery.load")}
-        </Button>
+        <Box>
+          <OpenWorkflowButton path={localPath} small />
+        </Box>
       </Flex>
     </Box>
   );

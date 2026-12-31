@@ -102,7 +102,16 @@ export async function getSystemDir(root?: string) {
   }
 }
 
-export async function openWorkflowsFolder() {
+/**
+ * Opens the save folder on the server. null when it worked; otherwise (e.g. a
+ * headless server answers 501) the folder path and/or the server's own words,
+ * so the user can be told where the folder is.
+ */
+export async function openWorkflowsFolder(): Promise<{
+  path?: string;
+  error?: string;
+} | null> {
+  let error: string | undefined;
   try {
     const response = await fetchApi("/workspace/open_workflow_file_browser", {
       method: "POST",
@@ -110,10 +119,17 @@ export async function openWorkflowsFolder() {
         "Content-Type": "application/json",
       },
     });
-    const result = await response.json();
-    return result;
-  } catch (error) {
-    console.error("Error open workflows folder:", error);
+    const result = await response.json().catch(() => undefined);
+    if (response.ok && !result?.error) return null;
+    error = result?.error ?? `HTTP ${response.status}`;
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+  }
+  console.error("Error open workflows folder:", error);
+  try {
+    return { path: (await fetchMyWorkflowsDir()).path, error };
+  } catch {
+    return { error };
   }
 }
 

@@ -6,7 +6,14 @@ import type { Media } from "../../types/dbTypes";
 import { GalleryContext } from "../GalleryContext";
 import { useT } from "../../i18n/LanguageContext";
 
-export default function GalleryGridView({ medias }: { medias: Media[] }) {
+export default function GalleryGridView({
+  medias,
+  hint,
+}: {
+  medias: Media[];
+  /** explains why there is nothing yet */
+  hint?: string;
+}) {
   const { t } = useT();
   const { openDetail, removeMedia } = useContext(GalleryContext);
 
@@ -22,6 +29,11 @@ export default function GalleryGridView({ medias }: { medias: Media[] }) {
       >
         <IconPhotoOff size={44} stroke={1.2} />
         <Text>{t("gallery.emptyState")}</Text>
+        {hint && (
+          <Text fontSize={"sm"} maxW={"440px"} textAlign={"center"}>
+            {hint}
+          </Text>
+        )}
       </Flex>
     );
   }

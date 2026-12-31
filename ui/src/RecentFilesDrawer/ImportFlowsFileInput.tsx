@@ -1,17 +1,17 @@
-import { ChangeEvent, useContext, useRef, useState } from "react";
 import {
-  IconButton,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
-  Tooltip,
-} from "@chakra-ui/react";
-import { IconFile, IconFileImport, IconFolder } from "@tabler/icons-react";
+  ChangeEvent,
+  forwardRef,
+  useContext,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
+import { MenuItem } from "@chakra-ui/react";
+import { IconFileImport } from "@tabler/icons-react";
 import { workflowsTable, foldersTable } from "../db-tables/WorkspaceDB";
 import { RecentFilesContext } from "../WorkspaceContext";
 import { getPngMetadata } from "../utils/mediaMetadataUtils";
-import { ImportWorkflow, importMenuItemList } from "./types";
+import { ImportWorkflow } from "./types";
 import { useT } from "../i18n/LanguageContext";
 
 interface WorkflowFile {
@@ -31,13 +31,18 @@ interface HTMLInputDirectoryElement extends HTMLInputElement {
   webkitdirectory: boolean;
 }
 interface Props {
+  /** render a menu entry that imports files; otherwise only the hidden input */
   onlyImportFile?: boolean;
   parentFolderID?: string;
 }
-export default function ImportFlowsFileInput({
-  parentFolderID,
-  onlyImportFile = false,
-}: Props) {
+export interface ImportFlowsHandle {
+  open: (type: string) => void;
+}
+/** Keep it mounted outside menus that unmount their content, open it by ref. */
+const ImportFlowsFileInput = forwardRef<ImportFlowsHandle, Props>(function (
+  { parentFolderID, onlyImportFile = false },
+  ref,
+) {
   const { t } = useT();
   const { onRefreshFilesList } = useContext(RecentFilesContext);
   const [importType, setImportType] = useState("file"); // file/folder
@@ -52,6 +57,7 @@ export default function ImportFlowsFileInput({
     }
     fileInputRef.current?.click();
   };
+  useImperativeHandle(ref, () => ({ open: onClick }));
 
   const parseFile = async (file: File): Promise<WorkflowFile | null> => {
     if (file.type === "image/png") {
@@ -194,14 +200,9 @@ export default function ImportFlowsFileInput({
     }
   };
 
-  const importMenuItemLabel = (type: string) =>
-    type === "folder"
-      ? t("drawer.menu.importFolder")
-      : t("drawer.menu.importWorkflows");
-
   return (
     <>
-      {onlyImportFile ? (
+      {onlyImportFile && (
         <MenuItem
           onClick={(e) => {
             e.stopPropagation();
@@ -211,38 +212,6 @@ export default function ImportFlowsFileInput({
         >
           {t("drawer.menu.import")}
         </MenuItem>
-      ) : (
-        <Menu closeOnSelect={true}>
-          <Tooltip label={t("drawer.menu.import")}>
-            <MenuButton
-              as={IconButton}
-              aria-label={t("drawer.menu.import")}
-              icon={<IconFileImport size={18} />}
-              variant="ghost"
-              size={"sm"}
-            />
-          </Tooltip>
-          <MenuList>
-            {importMenuItemList.map((item, index) => (
-              <MenuItem
-                key={index}
-                onClick={() => {
-                  onClick(item.type);
-                }}
-                iconSpacing={2}
-                icon={
-                  item.type === "folder" ? (
-                    <IconFolder size={18} />
-                  ) : (
-                    <IconFile size={18} />
-                  )
-                }
-              >
-                {importMenuItemLabel(item.type)}
-              </MenuItem>
-            ))}
-          </MenuList>
-        </Menu>
       )}
       <input
         style={{ display: "none" }}
@@ -257,4 +226,6 @@ export default function ImportFlowsFileInput({
       />
     </>
   );
-}
+});
+
+export default ImportFlowsFileInput;

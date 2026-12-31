@@ -57,6 +57,7 @@ import {
   markClean,
 } from "./utils/unsavedChanges";
 import { browserLang, setCurrentLang, tr } from "./i18n/currentLang";
+import { mayContainWorkflow } from "./gallery/embeddedWorkflow";
 import { nanoid } from "nanoid";
 
 export default function App() {
@@ -516,6 +517,16 @@ export default function App() {
     overwriteCurrent: boolean = false,
   ) => {
     const fileName = relativePath.split("/").pop() ?? relativePath;
+    // A locked workflow cannot be saved first, what is on it would be lost.
+    if (overwriteCurrent && workflowsTable?.curWorkflow?.saveLock) {
+      toast({
+        title: t("app.locked.cannotReplace"),
+        status: "warning",
+        duration: 6000,
+        isClosable: true,
+      });
+      return;
+    }
     // Fetch first: a deleted/moved file must not leave an empty new workflow.
     let res: Response;
     try {
@@ -532,6 +543,16 @@ export default function App() {
       return;
     }
     const blob = await res.blob();
+    // handleFile only complains about a file without workflow: the new workflow
+    // would stay behind as the default graph.
+    if (!mayContainWorkflow(new Uint8Array(await blob.arrayBuffer()))) {
+      toast({
+        title: t("app.openNoWorkflow").replace("{name}", () => fileName),
+        status: "warning",
+        duration: 5000,
+      });
+      return;
+    }
     const fileObj = new File([blob], fileName, {
       type: res.headers.get("Content-Type") || "",
     });
@@ -569,7 +590,17 @@ export default function App() {
         openFile,
       );
     } else {
-      await saveCurWorkflow();
+      try {
+        await saveCurWorkflow();
+      } catch (e) {
+        console.error("Error saving before replacing the workflow", e);
+        toast({
+          title: t("app.replaceSaveFailed"),
+          status: "error",
+          duration: 5000,
+        });
+        return;
+      }
       await openFile();
     }
   };

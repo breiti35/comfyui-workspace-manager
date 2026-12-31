@@ -51,6 +51,8 @@ import {
   modelNoteKey,
   saveModelNote,
 } from "../../Api";
+import { loaderNodeType } from "../insertModel";
+import { useInsertModel } from "../useInsertModel";
 
 interface Props {
   data: ModelsListRespItem;
@@ -70,6 +72,7 @@ export default function ModelDetailView({ data, onBack, onDeleted }: Props) {
   const [versionImages, setVersionImages] = useState<CivitImageWithMeta[]>([]);
   const [imagesLoading, setImagesLoading] = useState(false);
   const toast = useToast();
+  const insert = useInsertModel();
 
   useEffect(() => {
     userSettingsTable?.getSetting("showNsfwModelThumbnail").then((r) => {
@@ -215,7 +218,17 @@ export default function ModelDetailView({ data, onBack, onDeleted }: Props) {
         bg={"galleryPanelBg"}
         borderBottom={"1px solid"}
         borderColor={"rowBorderColor"}
+        wrap={"wrap"}
       >
+        {loaderNodeType(data.model_type) && (
+          <button
+            type="button"
+            className="lib-btn primary"
+            onClick={() => insert(data)}
+          >
+            {t("models.insert.action")}
+          </button>
+        )}
         {dbModel?.civitModelID && (
           <Button
             size={"xs"}

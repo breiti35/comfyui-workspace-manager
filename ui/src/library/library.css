@@ -40,7 +40,7 @@
 .lib-root.lib-dragging .lib-window { opacity: .15; }
 .lib-root.lib-dragging .lib-window, .lib-root.lib-dragging .lib-window * { pointer-events: none !important; }
 .lib-root .lib-docked {
-  position: fixed; right: 0; top: 52px; bottom: 0; display: flex;
+  position: fixed; right: 0; top: 52px; bottom: 0; display: flex; flex-direction: column;
   background: var(--lib-ground); border-left: 1px solid var(--lib-line);
   box-shadow: -6px 0 24px rgba(0, 0, 0, 0.3);
 }
@@ -133,7 +133,16 @@
 .lib-root .lib-docked.left { left: 60px; right: auto; border-left: 0; border-right: 1px solid var(--lib-line); box-shadow: 6px 0 24px rgba(0, 0, 0, 0.3); }
 .lib-root .lib-docked.left .lib-resize { left: auto; right: -3px; }
 .lib-root .lib-docked.left .lib-dock-top { left: 0; }
-.lib-root .lib-docked .lib-cabinet.narrow { padding-top: 120px; }
+
+/* docked: workflow name + save above the bar itself */
+.lib-root .lib-dock-flow {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0;
+  padding: 6px 10px 6px 14px; border-bottom: 1px solid var(--lib-line);
+}
+.lib-root .lib-dock-flow .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.lib-root .lib-dock-flow .mark { color: var(--lib-amber-text); font-weight: 700; }
+.lib-root .lib-dock-flow .lock { display: flex; }
+.lib-root .lib-dock-body { flex: 1; min-height: 0; display: flex; position: relative; }
 
 /* amber is also used by the topbar, which lives outside .lib-root */
 .workspace_manager { --lib-amber: #c77a12; --lib-on-amber: #1d1a17; }

@@ -43,7 +43,7 @@ genutzter Bereich). Daneben:
 | Element | Wirkung |
 |---|---|
 | Download-Anzeige | Zeigt laufende Downloads app-weit, auch bei geschlossenem Fenster. |
-| Seitlich andocken | Wechselt zwischen Fenster und angedockter Leiste; der Zustand bleibt erhalten. |
+| Seitlich andocken | Öffnet die Bibliothek sofort als angedockte Leiste; zurück zum Fenster geht es dort. Der Zustand bleibt erhalten. |
 | Einstellungen | Öffnet den Bereich Einstellungen der Bibliothek. |
 
 Esc oder der Zurück-Knopf führt immer genau eine Ebene zurück; Suche, Filter und Scrollposition bleiben erhalten.
@@ -61,6 +61,8 @@ Das Fenster hat eine feste Seitenleiste mit diesen Bereichen:
 
 - Zeigt die lokal installierten Modelle (Checkpoints, LoRAs, VAEs u. a.) als Karten mit Vorschaubild; Raster- und
   Kompaktansicht, Suche, Filter nach Modelltyp und Basismodell, Sortierung, Favoriten.
+- „In Workflow einfügen“ (Karte, Detailseite, angedockte Leiste) legt den Lade-Knoten an. Ist schon ein passender
+  ausgewählt, wird nur dessen Modell getauscht. Ziehen auf die Arbeitsfläche geht weiterhin.
 - Die Modelle werden per Hash bei Civitai wiedererkannt; Vorschau, Basismodell und Trigger-Wörter kommen von dort.
   Für gelöschte Civitai-Modelle gibt es einen Fallback über CivArchive.
 - Detailansicht je Modell mit Trigger-Wörtern zum Kopieren.
@@ -70,7 +72,7 @@ Das Fenster hat eine feste Seitenleiste mit diesen Bereichen:
 
 ![Bibliothek, Bereich Entdecken](docs/images/entdecken.png)
 
-- Suche in Civitai, Reiter je Modelltyp (Checkpoint, LoRA, LoCon, DoRA, ControlNet, VAE u. a.), Sortierung,
+- Suche in Civitai, Filter nach Modelltyp (Checkpoints, LoRAs samt LoCon und DoRA, ControlNet, „Weitere“), Sortierung,
   Seitengröße und Vor/Zurück.
 - Der Basismodell-Filter wird live aus Civitai geladen (`/api/v1/enums`).
 - Ein Klick installiert das Modell in den passenden Unterordner von `models/`. Der Download läuft in mehreren
@@ -84,6 +86,8 @@ Das Fenster hat eine feste Seitenleiste mit diesen Bereichen:
 
 - Jedes erzeugte Bild und Video wird dem aktuellen Workflow zugeordnet. Ein Segmentschalter wechselt zwischen
   „Dieser Workflow“ und „Alle Bilder“.
+- „Workflow öffnen“ macht aus dem Bild einen neuen Workflow; im kleinen Menü daneben lässt er sich in den aktuellen
+  übernehmen. Ohne offenen Workflow zeigt die Galerie alle Bilder.
 - Suche über Prompt und Modellname; Bilder und Videos werden gefenstert geladen, auch große Bestände bleiben flüssig.
 - Die Detailansicht zeigt die Erstellungsdaten (Prompts, Modell, Sampler, Schritte, CFG, Seed, Größe) und bietet
   „Prompt speichern“.
@@ -99,8 +103,9 @@ Das Fenster hat eine feste Seitenleiste mit diesen Bereichen:
 ### Workflows
 
 - Workflows als Karten mit Vorschaubild (Titelbild oder jüngstes Medium) oder als dichte Liste; Ordner,
-  Filter „Zuletzt“, Sortierung und Auswahl mehrerer Workflows.
-- Schnellsuche mit `Strg+P`, Ordner-Drop-Leiste zum Einsortieren, Import.
+  „Zuletzt“ in der Ordnerauswahl, Sortierung.
+- Schnellsuche mit `Strg+P`, Ordner-Drop-Leiste zum Einsortieren. Import, neuer Ordner, Auswahl mehrerer Workflows,
+  Speicherordner und Ansicht liegen unter „Mehr“.
 - Menü „Datei“ in der Leiste für den offenen Workflow: neu, speichern, speichern unter, umbenennen, sperren, frühere
   Stände, Änderungen verwerfen, als JSON-Datei exportieren.
 - Die Workflows liegen als Dateien im Speicherordner (Standard `ComfyUI/my_workflows`) und werden in
@@ -112,7 +117,8 @@ Das Fenster hat eine feste Seitenleiste mit diesen Bereichen:
 
 Die Leiste am Rand lässt den Graphen bedienbar (links oder rechts andockbar). Bereiche: Live-Vorschau (jüngstes Ergebnis mit Parametern),
 Modelle (mit Trigger-Wörtern zum Kopieren), Prompts (Kopieren von Positiv und Negativ), Workflows, Galerie, Downloads
-und Einstellungen. Welche Bereiche sichtbar sind, stellt man unter Einstellungen > „Angedockte Leiste“ ein.
+und Einstellungen. Oben stehen Workflow-Name und „Speichern“. Seite und
+sichtbare Bereiche stellt man unter Einstellungen > „Angedockte Leiste“ ein.
 „In Bibliothek öffnen“ führt vom Eintrag direkt zur Detailseite im Fenster.
 
 ![Angedockte Leiste mit Modellen](docs/images/dock-modelle.png)

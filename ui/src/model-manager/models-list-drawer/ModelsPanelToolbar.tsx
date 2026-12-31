@@ -1,11 +1,14 @@
+import { MenuDivider, MenuItem } from "@chakra-ui/react";
 import { IconRefresh, IconStar, IconStarFilled } from "@tabler/icons-react";
 import { LibraryToolbar } from "../../library/primitives";
 import NsfwToggleButton from "./NsfwToggleButton";
 import {
   LibSearch,
-  ViewToggle,
+  ViewMenuGroup,
   type ModelsView,
 } from "../components/LibToolbarParts";
+import MoreMenu from "../../library/MoreMenu";
+import { prettyCategory } from "../modelFolders";
 import { useT } from "../../i18n/LanguageContext";
 import type { TransKey } from "../../i18n/translations";
 
@@ -42,26 +45,7 @@ function getSortOptions(
   ];
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  checkpoints: "Checkpoints",
-  loras: "LoRAs",
-  vae: "VAE",
-  controlnet: "ControlNet",
-  upscale_models: "Upscaler",
-  embeddings: "Embeddings",
-  hypernetworks: "Hypernetworks",
-  clip: "CLIP",
-  clip_vision: "CLIP Vision",
-  unet: "UNet",
-  diffusion_models: "Diffusion",
-  unet_gguf: "Diffusion (GGUF)",
-};
-
-export function prettyCategory(key: string): string {
-  return CATEGORY_LABELS[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
-}
-
-/** Werkzeugzeile: Suche · Typ-Chips · Basismodell · Sortierung · Ansicht. */
+/** Werkzeugzeile: Suche, Typ, Basismodell, Sortierung, Favoriten, NSFW, "Mehr". */
 export default function ModelsPanelToolbar({
   categories,
   counts,
@@ -83,6 +67,8 @@ export default function ModelsPanelToolbar({
 }: Props) {
   const { t } = useT();
   const sortOptions = getSortOptions(t);
+  // Search hits come ordered by how well they match, not by the sort choice.
+  const searching = searchQuery.trim() !== "";
 
   return (
     <LibraryToolbar>
@@ -130,9 +116,13 @@ export default function ModelsPanelToolbar({
         className="lib-input"
         aria-label={t("models.toolbar.sortTooltip")}
         title={t("models.toolbar.sortTooltip")}
-        value={sortBy}
+        value={searching ? "relevance" : sortBy}
+        disabled={searching}
         onChange={(e) => setSortBy(e.target.value)}
       >
+        {searching && (
+          <option value="relevance">{t("models.toolbar.sortRelevance")}</option>
+        )}
         {sortOptions.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -153,17 +143,14 @@ export default function ModelsPanelToolbar({
         {favoritesOnly ? <IconStarFilled size={14} /> : <IconStar size={14} />}
         {t("models.toolbar.favoritesButton")}
       </button>
-      <button
-        type="button"
-        className="lib-btn"
-        title={t("models.toolbar.refreshTooltip")}
-        onClick={onRefresh}
-      >
-        <IconRefresh size={14} />
-        {t("models.toolbar.refreshButton")}
-      </button>
       <NsfwToggleButton />
-      <ViewToggle value={view} onChange={setView} />
+      <MoreMenu>
+        <MenuItem icon={<IconRefresh size={14} />} onClick={onRefresh}>
+          {t("models.toolbar.refreshButton")}
+        </MenuItem>
+        <MenuDivider />
+        <ViewMenuGroup value={view} onChange={setView} />
+      </MoreMenu>
     </LibraryToolbar>
   );
 }

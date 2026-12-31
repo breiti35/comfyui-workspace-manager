@@ -1,3 +1,4 @@
+import { MenuItemOption, MenuOptionGroup } from "@chakra-ui/react";
 import { IconLayoutGrid, IconLayoutGridAdd } from "@tabler/icons-react";
 import { useT } from "../../i18n/LanguageContext";
 
@@ -63,5 +64,29 @@ export function ViewToggle({
         <IconLayoutGridAdd size={14} />
       </button>
     </div>
+  );
+}
+
+/** The same choice as ViewToggle, for inside a "More" menu. */
+export function ViewMenuGroup({
+  value,
+  onChange,
+}: {
+  value: ModelsView;
+  onChange: (v: ModelsView) => void;
+}) {
+  const { t } = useT();
+  return (
+    <MenuOptionGroup
+      type="radio"
+      title={t("models.lib.view")}
+      value={value}
+      onChange={(v) => onChange(v as ModelsView)}
+    >
+      <MenuItemOption value="grid">{t("models.lib.viewGrid")}</MenuItemOption>
+      <MenuItemOption value="compact">
+        {t("models.lib.viewCompact")}
+      </MenuItemOption>
+    </MenuOptionGroup>
   );
 }

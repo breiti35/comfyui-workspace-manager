@@ -31,9 +31,13 @@ import { useT } from "../i18n/LanguageContext";
 import { isLibrarySection } from "../library/libraryContext";
 import {
   getLastLibrarySection,
-  setLibraryDocked,
+  leaveLibrarySection,
   useLibraryDocked,
 } from "../library/libraryState";
+import {
+  useLibraryDocking,
+  useLibraryJump,
+} from "../library/useLibraryJump";
 const AppIsDirtyEventListener = lazy(() => import("./AppIsDirtyEventListener"));
 const ModelManagerTopbar = lazy(
   () => import("../model-manager/topbar/ModelManagerTopbar"),
@@ -55,6 +59,8 @@ export function Topbar({ curFlowName }: Props) {
     routeStack,
   } = useContext(WorkspaceContext);
   const docked = useLibraryDocked();
+  const jump = useLibraryJump();
+  const { dock } = useLibraryDocking();
   // Embedded mode: live in ComfyUI's top menu next to other add-ons. First
   // choice is the public extension hook app.menu.settingsGroup (the way
   // Crystools and ComfyUI-Manager dock, kept stable across frontend
@@ -99,7 +105,13 @@ export function Topbar({ curFlowName }: Props) {
       });
     };
   }, []);
-  const libraryOpen = routeStack.some(isLibrarySection);
+  const openSection = [...routeStack].reverse().find(isLibrarySection);
+  const libraryOpen = openSection != null;
+  // Closed: opens docked at once, on the bar's last area.
+  const dockLibrary = () => {
+    dock(openSection ?? null);
+    if (!libraryOpen) openRoute(getLastLibrarySection());
+  };
   const [positionStyle, setPositionStyle] = useState<PanelPosition>();
   const updatePanelPosition: (
     position?: PanelPosition,
@@ -173,7 +185,7 @@ export function Topbar({ curFlowName }: Props) {
           {curFlowID && (
             <Tooltip label={t("library.galleryOfWorkflow")}>
               <Button
-                onClick={() => openRoute("gallery")}
+                onClick={() => leaveLibrarySection(() => jump("gallery"))}
                 leftIcon={<IconPhoto size={18} />}
                 {...BAR_BTN}
                 aria-label={t("topbar.openGalleryAria")}
@@ -198,7 +210,9 @@ export function Topbar({ curFlowName }: Props) {
           <Tooltip label={t("library.openTooltip")}>
             <Button
               onClick={() =>
-                libraryOpen ? resetRoutes() : openRoute(getLastLibrarySection())
+                libraryOpen
+                  ? leaveLibrarySection(resetRoutes)
+                  : openRoute(getLastLibrarySection())
               }
               leftIcon={<IconBooks size={18} />}
               {...BAR_BTN}
@@ -215,19 +229,18 @@ export function Topbar({ curFlowName }: Props) {
           <Suspense fallback={<div style={{ width: "28px" }} />}>
             <ModelManagerTopbar />
           </Suspense>
-          <Tooltip label={docked ? t("library.undock") : t("library.dock")}>
+          {/* docked and open, this bar is hidden: undocking is in the dock */}
+          <Tooltip label={t("library.dock")}>
             <IconButton
-              onClick={() => setLibraryDocked(!docked)}
+              onClick={() => leaveLibrarySection(dockLibrary)}
               icon={<IconLayoutSidebarRight size={18} />}
               {...BAR_BTN}
-              aria-label={docked ? t("library.undock") : t("library.dock")}
-              aria-pressed={docked}
-              bg={docked ? "rgba(199,122,18,0.4)" : undefined}
+              aria-label={t("library.dock")}
             />
           </Tooltip>
           <Tooltip label={t("topbar.settingsTooltip")}>
             <IconButton
-              onClick={() => openRoute("settings")}
+              onClick={() => leaveLibrarySection(() => jump("settings"))}
               icon={<IconSettings size={18} />}
               {...BAR_BTN}
               aria-label={t("topbar.settingsAria")}
