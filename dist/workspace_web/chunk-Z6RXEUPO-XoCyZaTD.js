@@ -1,0 +1,1 @@
+import{f as t,l as c,o as l,j as n,g as r,h as o}from"./input.js";var d=t(function(a,s){const e=c("Badge",a),{className:g,...i}=l(a);return n.jsx(r.span,{ref:s,className:o("chakra-badge",a.className),...i,__css:{display:"inline-block",whiteSpace:"nowrap",verticalAlign:"middle",...e}})});d.displayName="Badge";export{d as B};
