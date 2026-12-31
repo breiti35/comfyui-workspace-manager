@@ -3,8 +3,8 @@
 ## Hier weitermachen (Stand 2026-12-31)
 
 **Oberfläche vereinfachen: alle 7 Schritte fertig**, Plan und Befunde in
-`docs/superpowers/plans/2026-12-31-ui-vereinfachung.md`. Lokal committet, noch nicht gepusht, keine neue Version.
-**Nächster Schritt:** Release (Version in `__init__.py` hochziehen), nach Freigabe durch den User.
+`docs/superpowers/plans/2026-12-31-ui-vereinfachung.md`. Auf `origin/main` gepusht, noch kein Release (Version bleibt V2.2.2).
+**Nächster Schritt:** Release nur auf Wunsch des Users (Version in `__init__.py` hochziehen, volle Tests vorher).
 
 | Fertig | Wo |
 |---|---|
