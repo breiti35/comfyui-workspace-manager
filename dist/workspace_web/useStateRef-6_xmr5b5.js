@@ -1,0 +1,1 @@
+import{r as s}from"./input.js";const o=e=>typeof e=="function",f=e=>{const[c,n]=s.useState(e),t=s.useRef(c),u=s.useCallback(r=>{t.current=o(r)?r(t.current):r,n(t.current)},[]);return[c,u,t]};export{f as u};
