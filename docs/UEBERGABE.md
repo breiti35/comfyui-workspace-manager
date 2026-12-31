@@ -1,6 +1,11 @@
 # Übergabe – Workspace-Manager
 
-## Hier weitermachen (Stand 2026-12-30)
+## Hier weitermachen (Stand 2026-12-31)
+
+**Als Nächstes: Oberfläche vereinfachen**, Plan `docs/superpowers/plans/2026-12-31-ui-vereinfachung.md`. Alle 7 Schritte sind
+angenommen (1 bis 3 zuerst). **Erst beginnen, wenn der User das Ende der Messung in der anderen Instanz meldet.**
+
+### Stand v2.2.2 (2026-12-30)
 
 **Release `v2.2.2` auf GitHub (`origin`, breiti35).**
 Anlass: auf Runpod blieb „Checkpoints“ leer.
