@@ -20,7 +20,7 @@ Popover bekommen Aussehen und Ebene aus `library/menuTheme.ts`, in Karten gehör
 abgeschnitten). Auswahlfelder nur als `library/LibSelect.tsx`, nie natives `<select>`. Aus Bereichen heraus schließen mit
 `closeAll` (LibraryContext), nicht `resetRoutes`, sonst geht das Dock mit zu.
 
-**Danach (2027-01-01, lokal committet):** alle Menüs und Auswahllisten im neuen Stil; Kartenmenü und Löschfrage waren
+**Danach (2027-01-01, gepusht):** alle Menüs und Auswahllisten im neuen Stil; Kartenmenü und Löschfrage waren
 abgeschnitten; Workflow-Raster fehlte nach dem Neuladen (`models.css` lädt jetzt mit der Bibliothek).
 
 **Bewusst anders / offen:** Galerie startet auch über die Seitenleiste mit „Dieser Workflow“, wenn einer offen ist
