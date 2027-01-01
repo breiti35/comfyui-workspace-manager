@@ -5,6 +5,7 @@ import {
   MenuButton,
   MenuItem,
   MenuList,
+  Portal,
   Tooltip,
 } from "@chakra-ui/react";
 import {
@@ -20,6 +21,7 @@ import { Workflow } from "../types/dbTypes";
 import { mediaTable, workflowsTable } from "../db-tables/WorkspaceDB";
 import { WorkspaceContext } from "../WorkspaceContext";
 import NameDialog from "../components/NameDialog";
+import { useCanvasClosedMenu } from "../library/useCanvasClosedMenu";
 import { openWorkflowInNewTab } from "../utils";
 import { fetchApi } from "../Api";
 import { useT } from "../i18n/LanguageContext";
@@ -33,6 +35,7 @@ export default function MoreActionMenu({ workflow }: Props) {
   const { onDuplicateWorkflow, renameWorkflow, setWorkflowLock } =
     useContext(WorkspaceContext);
   const [isRenaming, setIsRenaming] = useState(false);
+  const menu = useCanvasClosedMenu();
 
   const isLocked = !!workflow.saveLock;
 
@@ -75,7 +78,14 @@ export default function MoreActionMenu({ workflow }: Props) {
 
   return (
     <>
-      <Menu isLazy closeOnSelect={false} placement="right" gutter={0}>
+      <Menu
+        {...menu}
+        isLazy
+        closeOnSelect={false}
+        strategy="fixed"
+        placement="right-start"
+        gutter={0}
+      >
         <MenuButton
           border={0}
           as={IconButton}
@@ -84,52 +94,55 @@ export default function MoreActionMenu({ workflow }: Props) {
           size={"sm"}
           variant="outline"
         />
-        <MenuList zIndex={101}>
-          <MenuItem
-            icon={<IconPencil />}
-            closeOnSelect
-            onClick={() => setIsRenaming(true)}
-          >
-            {t("drawer.rename")}
-          </MenuItem>
-          <MenuItem
-            icon={<IconCopy />}
-            onClick={() =>
-              onDuplicateWorkflow && onDuplicateWorkflow(workflow.id)
-            }
-          >
-            {t("drawer.duplicate")}
-          </MenuItem>
-          <MenuItem
-            icon={<IconExternalLink size={20} />}
-            onClick={() => openWorkflowInNewTab(workflow.id)}
-          >
-            {t("drawer.openInNewTab")}
-          </MenuItem>
-          {/* <AddTagToWorkflowPopover workflow={workflow} /> */}
-          <Tooltip
-            hasArrow
-            label={
-              isLocked ? t("drawer.unlockTooltip") : t("drawer.lockTooltip")
-            }
-            placement="bottom"
-          >
+        {/* out of the card, which cuts off what hangs over its edge */}
+        <Portal>
+          <MenuList>
             <MenuItem
-              icon={isLocked ? <IconLock /> : <IconLockOpen />}
-              onClick={onLockChange}
+              icon={<IconPencil />}
+              closeOnSelect
+              onClick={() => setIsRenaming(true)}
             >
-              {isLocked ? t("drawer.unlock") : t("drawer.lock")}
+              {t("drawer.rename")}
             </MenuItem>
-          </Tooltip>
-          <MenuItem
-            icon={<IconUpload />}
-            onClick={() => {
-              fileInputRef.current?.click();
-            }}
-          >
-            {t("drawer.uploadThumbnail")}
-          </MenuItem>
-        </MenuList>
+            <MenuItem
+              icon={<IconCopy />}
+              onClick={() =>
+                onDuplicateWorkflow && onDuplicateWorkflow(workflow.id)
+              }
+            >
+              {t("drawer.duplicate")}
+            </MenuItem>
+            <MenuItem
+              icon={<IconExternalLink size={20} />}
+              onClick={() => openWorkflowInNewTab(workflow.id)}
+            >
+              {t("drawer.openInNewTab")}
+            </MenuItem>
+            {/* <AddTagToWorkflowPopover workflow={workflow} /> */}
+            <Tooltip
+              hasArrow
+              label={
+                isLocked ? t("drawer.unlockTooltip") : t("drawer.lockTooltip")
+              }
+              placement="bottom"
+            >
+              <MenuItem
+                icon={isLocked ? <IconLock /> : <IconLockOpen />}
+                onClick={onLockChange}
+              >
+                {isLocked ? t("drawer.unlock") : t("drawer.lock")}
+              </MenuItem>
+            </Tooltip>
+            <MenuItem
+              icon={<IconUpload />}
+              onClick={() => {
+                fileInputRef.current?.click();
+              }}
+            >
+              {t("drawer.uploadThumbnail")}
+            </MenuItem>
+          </MenuList>
+        </Portal>
       </Menu>
       {isRenaming && (
         <NameDialog

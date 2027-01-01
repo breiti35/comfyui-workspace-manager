@@ -54,6 +54,7 @@ import {
 import { useDialog } from "../components/AlertDialogProvider";
 import { copyText } from "../utils/copyToClipboard";
 import MoreMenu from "./MoreMenu";
+import LibSelect from "./LibSelect";
 import {
   matchesFolderSel,
   RECENT,
@@ -524,23 +525,18 @@ export default function WorkflowsSection() {
               {formatShortcut(shortcut, lang)}
             </button>
           </div>
-          <select
-            className="lib-input"
+          <LibSelect
             value={folderSel}
-            aria-label={t("drawer.folderFilter")}
+            label={t("drawer.folderFilter")}
             title={recentOnly ? t("drawer.recentHint") : undefined}
-            style={{ maxWidth: "100%" }}
-            onChange={(e) => setFolderSel(e.target.value)}
-          >
-            <option value="">{t("drawer.folderAll")}</option>
-            <option value={RECENT}>{t("drawer.recent")}</option>
-            <option value={ROOT}>{t("drawer.folderRoot")}</option>
-            {folderOptions.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.label}
-              </option>
-            ))}
-          </select>
+            onChange={setFolderSel}
+            options={[
+              { value: "", label: t("drawer.folderAll") },
+              { value: RECENT, label: t("drawer.recent") },
+              { value: ROOT, label: t("drawer.folderRoot") },
+              ...folderOptions.map((f) => ({ value: f.id, label: f.label })),
+            ]}
+          />
           {selectedFolder && (
             <button
               type="button"
@@ -568,19 +564,13 @@ export default function WorkflowsSection() {
             </div>
           )}
           <span className="grow" />
-          <select
-            className="lib-input"
+          <LibSelect
             value={shownSort}
-            aria-label={t("prompts.sort")}
+            label={t("prompts.sort")}
             disabled={recentOnly}
-            onChange={(e) => onSort(e.target.value as ESortTypes)}
-          >
-            {sortOptions.map((s) => (
-              <option key={s} value={s}>
-                {sortLabel(s)}
-              </option>
-            ))}
-          </select>
+            onChange={onSort}
+            options={sortOptions.map((s) => ({ value: s, label: sortLabel(s) }))}
+          />
           <MoreMenu>
             {importMenuItemList.map((item) => (
               <MenuItem

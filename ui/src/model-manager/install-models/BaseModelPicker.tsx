@@ -70,10 +70,10 @@ export default function BaseModelPicker({ value, onChange }: Props) {
         px={3}
         py={1.5}
         fontSize={"sm"}
-        borderRadius={"md"}
+        borderRadius={"2px"}
         fontWeight={active ? 600 : 400}
         color={active ? "var(--lib-amber-text)" : undefined}
-        _hover={{ bg: "rowHoverBg" }}
+        _hover={{ bg: "var(--lib-ochre)" }}
         onClick={() => pick(key)}
       >
         {label}
@@ -123,7 +123,7 @@ export default function BaseModelPicker({ value, onChange }: Props) {
             {!query && item("", t("install.baseModel.all"))}
             {filtered.map((o) => item(o.key, o.label))}
             {!filtered.length && (
-              <Text fontSize={"sm"} color={"gray.500"} px={3} py={2}>
+              <Text fontSize={"sm"} color={"var(--lib-text-2)"} px={3} py={2}>
                 {t("install.baseModel.noMatch")}
               </Text>
             )}

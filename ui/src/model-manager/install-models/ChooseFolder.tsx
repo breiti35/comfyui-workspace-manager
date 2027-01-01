@@ -6,7 +6,6 @@ import {
   AlertDialogHeader,
   AlertDialogBody,
   AlertDialogFooter,
-  Select,
   Text,
   Input,
   Stack,
@@ -14,6 +13,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { getAllFoldersList } from "../../Api";
 import { useT } from "../../i18n/LanguageContext";
+import LibSelect from "../../library/LibSelect";
 
 interface ChooseFolderProps {
   isOpen: boolean;
@@ -112,21 +112,17 @@ export default function ChooseFolder({
                 </>
               )}
               <Text>{t("install.chooseFolder.folderLabel")}</Text>
-              <Select
+              <LibSelect
+                inDialog
+                className="lib-select wide"
+                label={t("install.chooseFolder.folderLabel")}
                 placeholder={t("install.chooseFolder.selectPlaceholder")}
                 value={folderPath}
-                onChange={(e) => setFolderPath(e.target.value)}
-              >
-                {foldersByCategory.map(([category, paths]) => (
-                  <optgroup key={category} label={category}>
-                    {paths.map((path) => (
-                      <option key={category + path} value={path}>
-                        {path}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </Select>
+                onChange={setFolderPath}
+                options={foldersByCategory.flatMap(([group, paths]) =>
+                  paths.map((path) => ({ value: path, label: path, group })),
+                )}
+              />
             </Stack>
           </AlertDialogBody>
 

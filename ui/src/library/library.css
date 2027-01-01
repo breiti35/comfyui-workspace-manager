@@ -1,7 +1,8 @@
 /* Karteikatalog: warm tokens derived from ComfyUI theme variables, so the
-   library follows whatever theme ComfyUI uses (dark = warm dark). Scope:
-   .lib-root. Amber = active tab / main action / progress; ochre = chips. */
-.lib-root {
+   library follows whatever theme ComfyUI uses (dark = warm dark). Styles are
+   scoped to .lib-root; the tokens also reach the topbar and the portals, where
+   menus and dialogs live. Amber = active tab / main action / progress; ochre = chips. */
+.workspace_manager, .chakra-portal, .lib-root {
   --lib-warm: #b07a3a;
   --lib-ground: color-mix(in srgb, var(--comfy-menu-bg, #262729) 90%, var(--lib-warm) 10%);
   --lib-card: color-mix(in srgb, var(--lib-ground) 86%, var(--fg-color, #fff) 14%);
@@ -18,6 +19,8 @@
   --lib-ochre-line: color-mix(in srgb, #d3ab5c 45%, var(--lib-ground) 55%);
   --lib-radius: 2px;
   --lib-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+.lib-root {
   font-family: var(--font-inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif);
   font-variant-numeric: tabular-nums;
   color: var(--lib-text);
@@ -81,6 +84,8 @@
 .lib-root .lib-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 20px 24px 14px; border-bottom: 1px solid var(--lib-line); flex: none; }
 .lib-root .lib-head h1 { margin: 0 0 4px; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -.015em; }
 .lib-root .lib-docked .lib-head h1 { font-size: 24px; }
+/* narrow: the buttons move below instead of cutting the title short */
+.lib-root .lib-docked .lib-head { flex-wrap: wrap; }
 .lib-root .lib-head small { font-size: 14px; color: var(--lib-text-2); }
 .lib-root .lib-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .lib-root .lib-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 24px; border-bottom: 1px solid var(--lib-line-soft); flex: none; }
@@ -106,6 +111,19 @@
   height: 30px; background: var(--lib-input); border: 1px solid var(--lib-line); border-radius: var(--lib-radius);
   color: var(--lib-text); padding: 0 10px; font: inherit; font-size: 13px;
 }
+
+/* LibSelect; not scoped to .lib-root, it is used in dialogs as well */
+.lib-select.lib-select {
+  appearance: none; height: 30px; max-width: 200px; padding: 0 8px 0 10px; text-align: left; cursor: pointer;
+  background: var(--lib-input); border: 1px solid var(--lib-line); border-radius: var(--lib-radius);
+  color: var(--lib-text); font: inherit; font-size: 13px;
+}
+.lib-select.lib-select.wide { width: 100%; max-width: none; height: 36px; }
+.lib-select.lib-select:hover:not(:disabled), .lib-select.lib-select[aria-expanded="true"] { border-color: var(--lib-amber); }
+.lib-select.lib-select:disabled { opacity: .6; cursor: default; }
+.lib-select-in { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; width: 100%; }
+.lib-select-in .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-select-in svg { flex: none; }
 
 /* index card (grid item) */
 .lib-root .lib-card { background: var(--lib-card); border: 1px solid var(--lib-line); border-radius: var(--lib-radius); display: flex; flex-direction: column; min-height: 0; position: relative; }
@@ -167,7 +185,8 @@
 .lib-root .lib-wf-thumb img, .lib-root .lib-wf-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lib-root .lib-wf-tags { font-size: 12px; color: var(--lib-text-2); padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 16px; }
 .lib-root .lib-wf-acts { position: absolute; top: 4px; right: 4px; display: none; background: var(--lib-card); border: 1px solid var(--lib-line); border-radius: var(--lib-radius); }
-.lib-root .lib-wf-card:hover .lib-wf-acts, .lib-root .lib-wf-card:focus-within .lib-wf-acts { display: flex; }
+.lib-root .lib-wf-card:hover .lib-wf-acts, .lib-root .lib-wf-card:focus-within .lib-wf-acts,
+.lib-root .lib-wf-acts:has([aria-expanded="true"]) { display: flex; } /* open menu: it hangs on its button */
 .lib-root .lib-wf-check { position: absolute; top: 8px; left: 8px; width: 16px; height: 16px; accent-color: var(--lib-amber); z-index: 1; }
 .lib-root .lib-grid.lib-wf-grid .lib-card { height: 260px; }
 .lib-root .lib-grid.lib-wf-grid.list { display: flex; flex-direction: column; gap: 0; padding: 6px 24px; }
@@ -179,7 +198,8 @@
 .lib-root .lib-wf-rfolder, .lib-root .lib-wf-rtags { flex: 1; min-width: 0; color: var(--lib-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lib-root .lib-wf-rdate { width: 130px; flex: none; color: var(--lib-text-2); font-family: var(--lib-mono); font-size: 12px; }
 .lib-root .lib-wf-row .lib-wf-acts { position: static; display: none; }
-.lib-root .lib-wf-row:hover .lib-wf-acts, .lib-root .lib-wf-row:focus-within .lib-wf-acts { display: flex; }
+.lib-root .lib-wf-row:hover .lib-wf-acts, .lib-root .lib-wf-row:focus-within .lib-wf-acts,
+.lib-root .lib-wf-row .lib-wf-acts:has([aria-expanded="true"]) { display: flex; }
 
 .lib-root .lib-wf-dropstrip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 16px; border-bottom: 1px solid var(--lib-line, currentColor); }
 .lib-root .lib-wf-drophint { color: var(--lib-text-2); font-size: 12px; }

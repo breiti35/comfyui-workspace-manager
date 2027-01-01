@@ -115,7 +115,6 @@ const en = {
 
   "install.categoryAll": "All",
   "install.typeOther": "Other types",
-  "install.sort.label": "Sort:",
   "install.sort.mostDownloaded": "Most downloaded",
   "install.sort.highestRated": "Highest rated",
   "install.sort.newest": "Newest",
@@ -635,7 +634,6 @@ const de: Record<TransKey, string> = {
 
   "install.categoryAll": "Alle",
   "install.typeOther": "Weitere",
-  "install.sort.label": "Sortierung:",
   "install.sort.mostDownloaded": "Meiste Downloads",
   "install.sort.highestRated": "Beste Bewertung",
   "install.sort.newest": "Neueste",

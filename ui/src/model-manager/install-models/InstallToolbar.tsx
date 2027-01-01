@@ -1,5 +1,6 @@
 import { MenuDivider, MenuItemOption, MenuOptionGroup } from "@chakra-ui/react";
 import { LibraryToolbar } from "../../library/primitives";
+import LibSelect from "../../library/LibSelect";
 import NsfwToggleButton from "../models-list-drawer/NsfwToggleButton";
 import {
   LibSearch,
@@ -86,36 +87,26 @@ export default function InstallToolbar({
             {type ? typeLabel(type) : t("install.categoryAll")}
           </button>
         ))}
-        <select
+        <LibSelect
           className={"lib-chip" + (other ? " on" : "")}
-          aria-label={t("install.typeOther")}
+          label={t("install.typeOther")}
+          placeholder={t("install.typeOther")}
           value={other}
-          onChange={(e) => onSelectModelType(e.target.value as MODEL_TYPE)}
-        >
-          <option value="" disabled>
-            {t("install.typeOther")}
-          </option>
-          {OTHER_FILTER_TYPES.map((type) => (
-            <option key={type} value={type}>
-              {typeLabel(type)}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => v && onSelectModelType(v)}
+          options={OTHER_FILTER_TYPES.map((type) => ({
+            value: type,
+            label: typeLabel(type),
+          }))}
+        />
       </div>
       <span className="grow" />
       <BaseModelPicker value={baseModel} onChange={setBaseModel} />
-      <select
-        className="lib-input"
-        aria-label={t("models.lib.sort")}
+      <LibSelect
+        label={t("models.lib.sort")}
         value={sortBy}
-        onChange={(e) => setSortBy(e.target.value)}
-      >
-        {SORT_OPTIONS.map((o) => (
-          <option key={o.key} value={o.key}>
-            {t("install.sort.label")} {t(o.labelKey)}
-          </option>
-        ))}
-      </select>
+        onChange={setSortBy}
+        options={SORT_OPTIONS.map((o) => ({ value: o.key, label: t(o.labelKey) }))}
+      />
       <NsfwToggleButton />
       <MoreMenu>
         <MenuOptionGroup

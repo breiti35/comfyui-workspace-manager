@@ -1,4 +1,4 @@
-import { Box, Menu, MenuList, MenuItem } from "@chakra-ui/react";
+import { Box, Menu, MenuList, MenuItem, Portal } from "@chakra-ui/react";
 import { MouseEvent, useContext, useState } from "react";
 import { RecentFilesContext, WorkspaceContext } from "../WorkspaceContext";
 import { foldersTable } from "../db-tables/WorkspaceDB";
@@ -79,46 +79,55 @@ export default function FilesListFolderItemRightClickMenu({
 
   return (
     <>
-      <Box position="absolute" top={menuPosition.y} left={menuPosition.x}>
-        <Menu
-          isOpen={isopen}
-          onClose={onClose}
-          isLazy
-          lazyBehavior="keepMounted"
+      {/* the position is meant for the page, the library window has its own origin */}
+      <Portal>
+        <Box
+          position="fixed"
+          zIndex="popover"
+          top={`${menuPosition.y}px`}
+          // stays on screen next to a bar docked on the right
+          left={`min(${menuPosition.x}px, calc(100vw - 240px))`}
         >
-          <MenuList>
-            <MenuItem
-              icon={<IconPencil size={19} />}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setIsRenameOpen(true);
-              }}
-            >
-              {t("drawer.rename")}
-            </MenuItem>
-            <MenuItem
-              icon={<IconTrash size={19} />}
-              onClick={openDeleteConfirm}
-            >
-              {t("drawer.delete")}
-            </MenuItem>
-            <MenuItem
-              onClick={onClickNewFolder}
-              icon={<IconFolderPlus size={19} />}
-            >
-              {t("drawer.newFolder")}
-            </MenuItem>
-            <MenuItem onClick={onClickNewFile} icon={<IconPlus size={19} />}>
-              {t("drawer.newWorkflow")}
-            </MenuItem>
-            <ImportFlowsFileInput
-              parentFolderID={folder.id}
-              onlyImportFile={true}
-            />
-          </MenuList>
-        </Menu>
-      </Box>
+          <Menu
+            isOpen={isopen}
+            onClose={onClose}
+            isLazy
+            lazyBehavior="keepMounted"
+          >
+            <MenuList>
+              <MenuItem
+                icon={<IconPencil size={19} />}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsRenameOpen(true);
+                }}
+              >
+                {t("drawer.rename")}
+              </MenuItem>
+              <MenuItem
+                icon={<IconTrash size={19} />}
+                onClick={openDeleteConfirm}
+              >
+                {t("drawer.delete")}
+              </MenuItem>
+              <MenuItem
+                onClick={onClickNewFolder}
+                icon={<IconFolderPlus size={19} />}
+              >
+                {t("drawer.newFolder")}
+              </MenuItem>
+              <MenuItem onClick={onClickNewFile} icon={<IconPlus size={19} />}>
+                {t("drawer.newWorkflow")}
+              </MenuItem>
+              <ImportFlowsFileInput
+                parentFolderID={folder.id}
+                onlyImportFile={true}
+              />
+            </MenuList>
+          </Menu>
+        </Box>
+      </Portal>
 
       {isRenameOpen && (
         <EditFolderNameModal

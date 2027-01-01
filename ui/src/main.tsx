@@ -5,6 +5,7 @@ import { ChakraProvider, extendTheme } from "@chakra-ui/react";
 import { AlertDialogProvider } from "./components/AlertDialogProvider.tsx";
 import { LanguageProvider } from "./i18n/LanguageContext.tsx";
 import CSSReset from "./MyCSSReset.tsx";
+import { Menu, Popover } from "./library/menuTheme.ts";
 import { waitForApp } from "./utils/comfyapp.ts";
 
 const App = React.lazy(() =>
@@ -92,6 +93,8 @@ const theme = extendTheme({
     },
   },
   components: {
+    Menu,
+    Popover,
     Card: {
       baseStyle: (props: StyleFunctionProps) => ({
         container: {

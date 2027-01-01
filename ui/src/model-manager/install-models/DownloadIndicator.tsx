@@ -118,13 +118,11 @@ export default function DownloadIndicator() {
             without it, Popper's fixed-position math would be relative to
             that container instead of the viewport. */}
         <PopoverContent
-          bg={"galleryPanelBg"}
-          borderColor={"rowBorderColor"}
           w={"300px"}
         >
-          <PopoverArrow bg={"galleryPanelBg"} />
+          <PopoverArrow />
           <PopoverHeader
-            borderColor={"rowBorderColor"}
+            borderColor={"var(--lib-line-soft)"}
             fontSize={"sm"}
             fontWeight={600}
             py={2}
@@ -135,7 +133,7 @@ export default function DownloadIndicator() {
             <VStack
               align={"stretch"}
               spacing={0}
-              divider={<Box borderBottomWidth={"1px"} borderColor={"rowBorderColor"} />}
+              divider={<Box borderBottomWidth={"1px"} borderColor={"var(--lib-line-soft)"} />}
             >
               {active.map((entry) => (
                 <ActiveRow
@@ -192,10 +190,10 @@ function ActiveRow({
           mt={1.5}
         />
         <Flex justify={"space-between"} mt={1}>
-          <Text fontSize={"10px"} color={"gray.400"} noOfLines={1}>
+          <Text fontSize={"10px"} color={"var(--lib-text-2)"} noOfLines={1}>
             {meta || " "}
           </Text>
-          <Text fontSize={"10px"} color={"gray.400"} flexShrink={0} ml={2}>
+          <Text fontSize={"10px"} color={"var(--lib-text-2)"} flexShrink={0} ml={2}>
             {Math.round(entry.progress)}%
           </Text>
         </Flex>
@@ -243,7 +241,7 @@ function PendingRow({ fileName, t }: { fileName: string; t: Translate }) {
         bg={"whiteAlpha.200"}
         mt={1.5}
       />
-      <Text fontSize={"10px"} color={"gray.500"} mt={1}>
+      <Text fontSize={"10px"} color={"var(--lib-text-2)"} mt={1}>
         {t("install.downloads.preparing")}
       </Text>
     </Box>

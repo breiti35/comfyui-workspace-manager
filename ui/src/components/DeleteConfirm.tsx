@@ -4,8 +4,8 @@ import {
   PopoverTrigger,
   PopoverContent,
   PopoverCloseButton,
-  PopoverArrow,
   PopoverBody,
+  Portal,
   Text,
   IconButton,
   Tooltip,
@@ -33,7 +33,7 @@ export default function DeleteConfirm(props: Props) {
   } = props;
 
   return (
-    <Popover isLazy={true} placement="auto" gutter={0}>
+    <Popover isLazy={true} placement="auto" gutter={0} strategy="fixed">
       {({ onClose }) => (
         <>
           <PopoverTrigger>
@@ -49,24 +49,26 @@ export default function DeleteConfirm(props: Props) {
               </Tooltip>
             </Box>
           </PopoverTrigger>
-          <PopoverContent>
-            <PopoverCloseButton onClick={onClose} />
-            <PopoverBody>
-              <Text mb={4} pr={4} fontWeight={600}>
-                {promptMessage}
-              </Text>
-              <Button
-                colorScheme="red"
-                size={"sm"}
-                onClick={() => {
-                  onDelete();
-                  onClose();
-                }}
-              >
-                {t("common.yesDelete")}
-              </Button>
-            </PopoverBody>
-          </PopoverContent>
+          <Portal>
+            <PopoverContent>
+              <PopoverCloseButton onClick={onClose} />
+              <PopoverBody>
+                <Text mb={4} pr={4} fontWeight={600}>
+                  {promptMessage}
+                </Text>
+                <Button
+                  colorScheme="red"
+                  size={"sm"}
+                  onClick={() => {
+                    onDelete();
+                    onClose();
+                  }}
+                >
+                  {t("common.yesDelete")}
+                </Button>
+              </PopoverBody>
+            </PopoverContent>
+          </Portal>
         </>
       )}
     </Popover>

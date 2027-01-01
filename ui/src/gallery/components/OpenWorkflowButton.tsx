@@ -1,9 +1,9 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext } from "react";
 import { Menu, MenuButton, MenuItem, MenuList, Portal } from "@chakra-ui/react";
 import { IconChevronDown } from "@tabler/icons-react";
 import { WorkspaceContext } from "../../WorkspaceContext";
 import { useT } from "../../i18n/LanguageContext";
-import { app } from "../../utils/comfyapp";
+import { useCanvasClosedMenu } from "../../library/useCanvasClosedMenu";
 
 /**
  * "Open workflow" opens the image as a new workflow. Taking it into the current
@@ -19,17 +19,7 @@ export function OpenWorkflowButton({
 }) {
   const { t } = useT();
   const { curFlowID, loadFilePath } = useContext(WorkspaceContext);
-  const [isOpen, setIsOpen] = useState(false);
-
-  // Docked, the canvas swallows the mouse events Chakra closes menus with.
-  useEffect(() => {
-    if (!isOpen) return;
-    const close = (e: PointerEvent) => {
-      if (e.target === app.canvasEl) setIsOpen(false);
-    };
-    window.addEventListener("pointerdown", close, true);
-    return () => window.removeEventListener("pointerdown", close, true);
-  }, [isOpen]);
+  const menu = useCanvasClosedMenu();
 
   const size = small ? { height: 26, fontSize: 12, padding: "0 7px" } : {};
   return (
@@ -48,9 +38,7 @@ export function OpenWorkflowButton({
       </button>
       {curFlowID != null && (
         <Menu
-          isOpen={isOpen}
-          onOpen={() => setIsOpen(true)}
-          onClose={() => setIsOpen(false)}
+          {...menu}
           isLazy
           strategy="fixed"
           placement="bottom-end"
@@ -67,10 +55,7 @@ export function OpenWorkflowButton({
             </span>
           </MenuButton>
           <Portal>
-            <MenuList
-              zIndex="popover"
-              color="var(--chakra-colors-chakra-body-text)"
-            >
+            <MenuList>
               <MenuItem onClick={() => loadFilePath(path, true)}>
                 {t("gallery.applyToCurrent")}
               </MenuItem>

@@ -19,23 +19,15 @@
   --chakra-radii-full: var(--lib-radius);
   color: var(--lib-text);
 }
-.lib-root .lib-models .chakra-popover__content, .lib-root .lib-models .chakra-menu__menu-list {
-  background: var(--lib-card); border-color: var(--lib-line); box-shadow: none;
-  --popper-bg: var(--lib-card);
-}
 .lib-root .lib-models .chakra-input { background: var(--lib-input); border-color: var(--lib-line); }
 
 /* toolbar parts */
 .lib-root .lib-tools .grow { flex: 1; min-width: 0; }
 .lib-root .lib-tools .lib-input.search { width: 240px; max-width: 100%; }
-.lib-root .lib-tools select.lib-input { padding: 0 6px; max-width: 200px; }
 .lib-root .lib-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-/* a select among the chips: the open list must not take the chip's colors */
-.lib-root .lib-chips select option { background: var(--lib-input); color: var(--lib-text); }
 .lib-root .lib-btn[aria-pressed="true"] { border-color: var(--lib-amber); color: var(--lib-amber-text); }
 .lib-root .lib-btn.sm { height: 28px; }
 .lib-root .lib-btn:disabled { opacity: .5; cursor: default; }
-.lib-root .lib-tools select:disabled { opacity: .6; cursor: default; }
 .lib-root .lib-other-hits { padding: 10px 24px 0; }
 .lib-root .lib-other-hits .lib-btn { height: auto; min-height: 28px; padding: 4px 12px; white-space: normal; text-align: left; }
 .lib-root .lib-crumb { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font: 12px var(--lib-mono); color: var(--lib-text-2); }

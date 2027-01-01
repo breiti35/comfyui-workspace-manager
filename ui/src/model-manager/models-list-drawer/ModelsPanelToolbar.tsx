@@ -1,6 +1,7 @@
 import { MenuDivider, MenuItem } from "@chakra-ui/react";
 import { IconRefresh, IconStar, IconStarFilled } from "@tabler/icons-react";
 import { LibraryToolbar } from "../../library/primitives";
+import LibSelect from "../../library/LibSelect";
 import NsfwToggleButton from "./NsfwToggleButton";
 import {
   LibSearch,
@@ -99,36 +100,24 @@ export default function ModelsPanelToolbar({
         ))}
       </div>
       <span className="grow" />
-      <select
-        className="lib-input"
-        aria-label={t("models.lib.baseModel")}
+      <LibSelect
+        label={t("models.lib.baseModel")}
         value={baseFilter}
-        onChange={(e) => setBaseFilter(e.target.value)}
-      >
-        <option value="">{t("models.lib.allBase")}</option>
-        {baseModels.map((b) => (
-          <option key={b} value={b}>
-            {b}
-          </option>
-        ))}
-      </select>
-      <select
-        className="lib-input"
-        aria-label={t("models.toolbar.sortTooltip")}
+        onChange={setBaseFilter}
+        options={[
+          { value: "", label: t("models.lib.allBase") },
+          ...baseModels.map((b) => ({ value: b, label: b })),
+        ]}
+      />
+      <LibSelect
+        label={t("models.toolbar.sortTooltip")}
         title={t("models.toolbar.sortTooltip")}
-        value={searching ? "relevance" : sortBy}
+        value={searching ? "" : sortBy}
+        placeholder={t("models.toolbar.sortRelevance")}
         disabled={searching}
-        onChange={(e) => setSortBy(e.target.value)}
-      >
-        {searching && (
-          <option value="relevance">{t("models.toolbar.sortRelevance")}</option>
-        )}
-        {sortOptions.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+        onChange={setSortBy}
+        options={sortOptions}
+      />
       <button
         type="button"
         className="lib-btn"

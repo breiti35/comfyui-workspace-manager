@@ -10,7 +10,6 @@ import {
   type MODEL_TYPE,
 } from "./install-models/util/modelTypes";
 import { useLibrarySubLevel } from "../library/libraryContext";
-import "./models.css";
 
 // "Installiert" (modelList) and "Entdecken" (installModels) are two sections
 // of the library window. Each mounts lazily on its first visit and then stays

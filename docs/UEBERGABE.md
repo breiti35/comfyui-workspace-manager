@@ -15,9 +15,13 @@
 | 7: Bildansicht, Galerie ohne Workflow, Prompt-Formular, Einstellungen | `gallery/`, `prompt-library/PromptEditor.tsx`, `settings/SettingsSection.tsx` |
 
 **Fallen:** Die Workflow-Kennung nie am lebenden Graphen ändern, immer mit richtiger Kennung neu laden. Gewürfelte
-Seeds, Ansicht und Knoten-Reihenfolge zählen nicht als Änderung. Gesperrte Workflows fragen nie nach. Menüs in einem
-`Portal` brauchen `zIndex="popover"`, sonst liegen sie hinter der Bibliothek. Aus Bereichen heraus schließen mit
+Seeds, Ansicht und Knoten-Reihenfolge zählen nicht als Änderung. Gesperrte Workflows fragen nie nach. Menüs und
+Popover bekommen Aussehen und Ebene aus `library/menuTheme.ts`, in Karten gehören sie in ein `Portal` (sonst
+abgeschnitten). Auswahlfelder nur als `library/LibSelect.tsx`, nie natives `<select>`. Aus Bereichen heraus schließen mit
 `closeAll` (LibraryContext), nicht `resetRoutes`, sonst geht das Dock mit zu.
+
+**Danach (2027-01-01, lokal committet):** alle Menüs und Auswahllisten im neuen Stil; Kartenmenü und Löschfrage waren
+abgeschnitten; Workflow-Raster fehlte nach dem Neuladen (`models.css` lädt jetzt mit der Bibliothek).
 
 **Bewusst anders / offen:** Galerie startet auch über die Seitenleiste mit „Dieser Workflow“, wenn einer offen ist
 (galerie-8). README-Bilder zeigen noch die alte Oberfläche.

@@ -94,7 +94,7 @@ Raster fester Karten: 216x296 px (kompakt 164x232), Abstand 14x16 px (kompakt 10
 
 ## Elevation & Depth
 
-Tonal geschichtet: Schrank (tiefer) < Grund < Karte (heller), getrennt durch 1-px-Linien. Schatten nur für das schwebende Fenster (`0 12px 40px rgba(0,0,0,.45)`) und die angedockte Leiste (`±6px 0 24px rgba(0,0,0,.3)`). Das Fenster liegt über einer Abdunklung `rgba(20,18,16,.45)` ohne Unschärfe. Popover/Menüs im Bereich Modelle: kein Schatten, Karte + Linie.
+Tonal geschichtet: Schrank (tiefer) < Grund < Karte (heller), getrennt durch 1-px-Linien. Schatten nur für das schwebende Fenster (`0 12px 40px rgba(0,0,0,.45)`) und die angedockte Leiste (`±6px 0 24px rgba(0,0,0,.3)`). Das Fenster liegt über einer Abdunklung `rgba(20,18,16,.45)` ohne Unschärfe. Popover/Menüs überall: kein Schatten, Karte + Linie, Zeiger/Fokus = Ocker, gewählter Eintrag = Bernstein-Text mit Haken (`ui/src/library/menuTheme.ts`). Auswahlfelder immer als `LibSelect`, nie als natives `<select>`: dessen Liste zeichnet der Browser.
 
 **The Flach-im-Fenster Rule.** Innerhalb des Fensters kein Schatten; Tiefe nur durch Tonstufe und Linie.
 

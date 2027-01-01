@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext } from "react";
 import {
   Button,
   Menu,
@@ -25,6 +25,7 @@ import { useT } from "../i18n/LanguageContext";
 import { app } from "../utils/comfyapp";
 import { downloadJsonFile } from "../utils/downloadJsonFile";
 import { formatShortcut } from "../utils/formatShortcut";
+import { useCanvasClosedMenu } from "../library/useCanvasClosedMenu";
 import { BAR_BTN } from "./barButton";
 
 /** Everything that can be done with the workflow on the canvas. */
@@ -39,20 +40,10 @@ export default function FileMenu() {
     requestSave,
     setWorkflowLock,
   } = useContext(WorkspaceContext);
-  const [isOpen, setIsOpen] = useState(false);
+  const menu = useCanvasClosedMenu();
   const noWorkflow = !curFlowID;
   const locked = !!workflowsTable?.curWorkflow?.saveLock;
   const shortcuts = userSettingsTable?.settings?.shortcuts;
-
-  // The canvas swallows the mouse events Chakra closes its menus with.
-  useEffect(() => {
-    if (!isOpen) return;
-    const close = (e: PointerEvent) => {
-      if (e.target === app.canvasEl) setIsOpen(false);
-    };
-    window.addEventListener("pointerdown", close, true);
-    return () => window.removeEventListener("pointerdown", close, true);
-  }, [isOpen]);
 
   const exportFile = () =>
     downloadJsonFile(
@@ -63,9 +54,7 @@ export default function FileMenu() {
 
   return (
     <Menu
-      isOpen={isOpen}
-      onOpen={() => setIsOpen(true)}
-      onClose={() => setIsOpen(false)}
+      {...menu}
       isLazy
       strategy="fixed"
     >
@@ -79,7 +68,7 @@ export default function FileMenu() {
       >
         {t("file.menu")}
       </MenuButton>
-      <MenuList zIndex={1000} color="var(--chakra-colors-chakra-body-text)">
+      <MenuList>
         <MenuItem icon={<IconPlus size={18} />} onClick={() => loadNewWorkflow()}>
           {t("drawer.newWorkflow")}
         </MenuItem>

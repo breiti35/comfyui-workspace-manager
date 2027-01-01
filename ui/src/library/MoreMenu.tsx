@@ -1,8 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Menu, MenuButton, MenuList, Portal } from "@chakra-ui/react";
 import { IconDots } from "@tabler/icons-react";
 import { useT } from "../i18n/LanguageContext";
-import { app } from "../utils/comfyapp";
+import { useCanvasClosedMenu } from "./useCanvasClosedMenu";
 
 /**
  * "More" button for what is rarely needed. Children are Chakra menu parts
@@ -22,25 +22,12 @@ export default function MoreMenu({
   className?: string;
 }) {
   const { t } = useT();
-  const [isOpen, setIsOpen] = useState(false);
+  const menu = useCanvasClosedMenu();
   const text = label ?? t("library.more");
-
-  // Docked, the canvas stays usable, and it swallows the mouse events Chakra
-  // closes its menus with.
-  useEffect(() => {
-    if (!isOpen) return;
-    const close = (e: PointerEvent) => {
-      if (e.target === app.canvasEl) setIsOpen(false);
-    };
-    window.addEventListener("pointerdown", close, true);
-    return () => window.removeEventListener("pointerdown", close, true);
-  }, [isOpen]);
 
   return (
     <Menu
-      isOpen={isOpen}
-      onOpen={() => setIsOpen(true)}
-      onClose={() => setIsOpen(false)}
+      {...menu}
       isLazy
       strategy="fixed"
       placement="bottom-end"
@@ -57,7 +44,7 @@ export default function MoreMenu({
         </span>
       </MenuButton>
       <Portal>
-        <MenuList zIndex="popover" color="var(--chakra-colors-chakra-body-text)">
+        <MenuList>
           {children}
         </MenuList>
       </Portal>

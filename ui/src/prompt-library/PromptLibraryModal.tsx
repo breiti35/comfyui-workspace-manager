@@ -3,6 +3,7 @@ import { useToast } from "@chakra-ui/react";
 import { IconCopy, IconPlus } from "@tabler/icons-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useT } from "../i18n/LanguageContext";
+import LibSelect from "../library/LibSelect";
 import {
   LibraryFooter,
   LibraryHeader,
@@ -254,16 +255,16 @@ export default function PromptLibraryModal(_props: Partial<Props>) {
           </div>
         )}
         <span className="grow" />
-        <select
-          className="lib-input"
+        <LibSelect
+          label={t("prompts.sort")}
           value={sort}
-          aria-label={t("prompts.sort")}
-          onChange={(e) => setSort(e.target.value as Sort)}
-        >
-          <option value="newest">{t("prompts.sort.newest")}</option>
-          <option value="oldest">{t("prompts.sort.oldest")}</option>
-          <option value="name">{t("prompts.sort.name")}</option>
-        </select>
+          onChange={setSort}
+          options={[
+            { value: "newest", label: t("prompts.sort.newest") },
+            { value: "oldest", label: t("prompts.sort.oldest") },
+            { value: "name", label: t("prompts.sort.name") },
+          ]}
+        />
         <ViewToggle value={view} onChange={setView} />
       </LibraryToolbar>
       <LibrarySelectionBar />

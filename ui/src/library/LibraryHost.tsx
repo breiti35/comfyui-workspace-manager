@@ -46,6 +46,8 @@ import { useCompactSection } from "./compact/compactState";
 import { windowTargetFor } from "./dockNavigation";
 import { useLibraryDocking } from "./useLibraryJump";
 import "./library.css";
+// holds the shared toolbar, grid and scroll rules, so every section needs it
+import "../model-manager/models.css";
 
 const WorkflowsSection = lazy(() => import("./WorkflowsSection"));
 const GalleryModal = lazy(() => import("../gallery/GalleryModal"));
